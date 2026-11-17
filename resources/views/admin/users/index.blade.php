@@ -8,17 +8,21 @@
     <div class="py-6">
         <div class="max-w-5xl mx-auto sm:px-6 lg:px-8">
             @if (session('success'))
-        <div class="mb-4 p-3 rounded bg-green-100 text-green-800 text-sm">
-            {{ session('success') }}
-        </div>
-        @endif
-
-        <div class="mb-4">
-            <a href="{{ route('admin.users.create') }}"
-            class="inline-block px-4 py-2 bg-gray-800 text-white text-sm rounded-md">
-                + Tambah User
-            </a>
-        </div>
+                <div class="mb-4 p-3 rounded bg-green-100 text-green-800 text-sm">
+                    {{ session('success') }}
+                </div>
+            @endif
+            @if (session('error'))
+                <div class="mb-4 p-3 rounded bg-red-100 text-red-800 text-sm">
+                    {{ session('error') }}
+                </div>
+            @endif
+                <div class="mb-4">
+                    <a href="{{ route('admin.users.create') }}"
+                    class="inline-block px-4 py-2 bg-gray-800 text-white text-sm rounded-md">
+                        + Tambah User
+                    </a>
+                </div>
             <div class="bg-white shadow-sm sm:rounded-lg overflow-x-auto">
                 <table class="min-w-full text-sm">
                     <thead class="bg-gray-50 text-left text-gray-600">
@@ -44,7 +48,28 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-3">
-                                    <a href="{{ route('admin.users.edit', $user) }}" class="text-blue-700 underline">Edit</a>
+                                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                        <a href="{{ route('admin.users.edit', $user) }}" class="text-blue-700 underline">Edit</a>
+
+                                        @if ($user->id !== auth()->id())
+                                            <form method="POST" action="{{ route('admin.users.toggle', $user) }}"
+                                                onsubmit="return confirm('{{ $user->is_active ? 'Nonaktifkan' : 'Aktifkan' }} user {{ $user->employee_id }}?')">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit"
+                                                        class="underline {{ $user->is_active ? 'text-red-700' : 'text-green-700' }}">
+                                                    {{ $user->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                                </button>
+                                            </form>
+
+                                            <form method="POST" action="{{ route('admin.users.reset-password', $user) }}"
+                                                onsubmit="return confirm('Reset password user {{ $user->employee_id }} ke 123?')">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="underline text-amber-700">Reset Password</button>
+                                            </form>
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
                         @empty

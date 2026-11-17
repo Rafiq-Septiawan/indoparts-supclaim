@@ -15,6 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
             'password.changed' => \App\Http\Middleware\EnsurePasswordChanged::class,
         ]);
+
+        $middleware->web(append: [
+            \App\Http\Middleware\EnsureUserIsActive::class,
+        ]);
+
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

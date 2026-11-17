@@ -72,4 +72,38 @@ class UserController extends Controller
             ->route('admin.users.index')
             ->with('success', 'Data user berhasil diperbarui.');
     }
+
+    public function toggle(User $user)
+    {
+        // Pengaman: admin tidak boleh menonaktifkan akunnya sendiri
+        if ($user->id === auth()->id()) {
+            return back()->with('error', 'Kamu tidak bisa menonaktifkan akunmu sendiri.');
+        }
+
+        $user->update(['is_active' => ! $user->is_active]);
+
+        $status = $user->is_active ? 'diaktifkan' : 'dinonaktifkan';
+
+        return redirect()
+            ->route('admin.users.index')
+            ->with('success', "User {$user->employee_id} berhasil {$status}.");
+    }
+
+    public function resetPassword(User $user)
+    {
+        // Pengaman: akun sendiri diganti lewat halaman Profile
+        if ($user->id === auth()->id()) {
+            return back()->with('error', 'Password akunmu sendiri diganti lewat halaman Profile.');
+        }
+
+        $user->update([
+            'password'             => '123',
+            'must_change_password' => true,
+        ]);
+
+        return redirect()
+            ->route('admin.users.index')
+            ->with('success', "Password {$user->employee_id} direset ke 123. User wajib menggantinya saat login berikutnya.");
+    }
+
 }

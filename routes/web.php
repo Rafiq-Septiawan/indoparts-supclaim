@@ -54,6 +54,11 @@ Route::middleware(['auth', 'password.changed', 'admin'])->group(function () {
     Route::put('/admin/users/{user}', [UserController::class, 'update'])
         ->name('admin.users.update');
 
+    Route::patch('/admin/users/{user}/toggle', [UserController::class, 'toggle'])
+        ->name('admin.users.toggle');
+
+    Route::patch('/admin/users/{user}/reset-password', [UserController::class, 'resetPassword'])
+        ->name('admin.users.reset-password');
 });
 
 require __DIR__.'/auth.php';
