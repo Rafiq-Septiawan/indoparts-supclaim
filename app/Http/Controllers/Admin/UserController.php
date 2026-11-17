@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Auth;
 
 class UserController extends Controller
 {
@@ -62,7 +63,7 @@ class UserController extends Controller
         ]);
 
         // Admin tidak boleh mengubah role akunnya sendiri
-        if ($user->id === auth()->id()) {
+        if ($user->id === Auth::id()) {
             $data['role'] = $user->role;
         }
 
@@ -76,7 +77,7 @@ class UserController extends Controller
     public function toggle(User $user)
     {
         // Pengaman: admin tidak boleh menonaktifkan akunnya sendiri
-        if ($user->id === auth()->id()) {
+        if ($user->id === Auth::id()) {
             return back()->with('error', 'Kamu tidak bisa menonaktifkan akunmu sendiri.');
         }
 
@@ -92,7 +93,7 @@ class UserController extends Controller
     public function resetPassword(User $user)
     {
         // Pengaman: akun sendiri diganti lewat halaman Profile
-        if ($user->id === auth()->id()) {
+        if ($user->id === Auth::id()) {
             return back()->with('error', 'Password akunmu sendiri diganti lewat halaman Profile.');
         }
 
