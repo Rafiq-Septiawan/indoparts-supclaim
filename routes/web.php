@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\DivisionController;
 use App\Http\Controllers\Admin\GroupController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\ForcePasswordController;
+use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -53,6 +54,15 @@ Route::middleware(['auth', 'password.changed', 'admin'])
             Route::get('/{group}/edit', 'edit')->name('edit');            
             Route::put('/{group}', 'update')->name('update');              
             Route::patch('/{group}/toggle', 'toggle')->name('toggle');
+        });
+
+        Route::controller(SupplierController::class)->prefix('suppliers')->name('suppliers.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{supplier}/edit', 'edit')->name('edit');             
+            Route::put('/{supplier}', 'update')->name('update');             
+            Route::patch('/{supplier}/toggle', 'toggle')->name('toggle');
         });
     });
 
