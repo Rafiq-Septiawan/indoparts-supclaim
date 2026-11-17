@@ -5,6 +5,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Auth\ForcePasswordController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\DivisionController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -59,6 +60,25 @@ Route::middleware(['auth', 'password.changed', 'admin'])->group(function () {
 
     Route::patch('/admin/users/{user}/reset-password', [UserController::class, 'resetPassword'])
         ->name('admin.users.reset-password');
+
+    Route::get('/admin/divisions', [DivisionController::class, 'index'])
+        ->name('admin.divisions.index');     
+
+    Route::get('/admin/divisions/create', [DivisionController::class, 'create'])
+        ->name('admin.divisions.create');     
+
+    Route::post('/admin/divisions', [DivisionController::class, 'store'])
+        ->name('admin.divisions.store');      
+
+    Route::get('/admin/divisions/{division}/edit', [DivisionController::class, 'edit'])
+        ->name('admin.divisions.edit');            
+
+    Route::put('/admin/divisions/{division}', [DivisionController::class, 'update'])
+        ->name('admin.divisions.update');          
+
+    Route::patch('/admin/divisions/{division}/toggle', [DivisionController::class, 'toggle'])
+        ->name('admin.divisions.toggle');         
+
 });
 
 require __DIR__.'/auth.php';
