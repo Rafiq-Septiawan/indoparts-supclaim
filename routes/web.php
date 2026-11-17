@@ -1,84 +1,59 @@
-
 <?php
 
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\Auth\ForcePasswordController;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\DivisionController;
+use App\Http\Controllers\Admin\GroupController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Auth\ForcePasswordController;
+use App\Http\Controllers\ProfileController;
+use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', fn () => view('welcome'));
 
 Route::middleware(['auth', 'password.changed'])->group(function () {
+    Route::get('/dashboard', fn () => view('dashboard'))->name('dashboard');
 
-    Route::get('/dashboard', function () {
-        return view('dashboard');
-    })->name('dashboard');
-
-    Route::get('/profile', [ProfileController::class, 'edit'])
-        ->name('profile.edit');
-
-    Route::patch('/profile', [ProfileController::class, 'update'])
-        ->name('profile.update');
-
-    Route::delete('/profile', [ProfileController::class, 'destroy'])
-        ->name('profile.destroy');
-
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 Route::middleware('auth')->group(function () {
-
-    Route::get('/ganti-password', [ForcePasswordController::class, 'edit'])
-        ->name('password.force.edit');
-
-    Route::put('/ganti-password', [ForcePasswordController::class, 'update'])
-        ->name('password.force.update');
-
+    Route::get('/ganti-password', [ForcePasswordController::class, 'edit'])->name('password.force.edit');
+    Route::put('/ganti-password', [ForcePasswordController::class, 'update'])->name('password.force.update');
 });
 
-Route::middleware(['auth', 'password.changed', 'admin'])->group(function () {
+Route::middleware(['auth', 'password.changed', 'admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
 
-    Route::get('/admin/users', [UserController::class, 'index'])
-        ->name('admin.users.index');
+        Route::controller(UserController::class)->prefix('users')->name('users.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{user}/edit', 'edit')->name('edit');
+            Route::put('/{user}', 'update')->name('update');
+            Route::patch('/{user}/toggle', 'toggle')->name('toggle');
+            Route::patch('/{user}/reset-password', 'resetPassword')->name('reset-password');
+        });
 
-    Route::get('/admin/users/create', [UserController::class, 'create'])
-        ->name('admin.users.create'); 
+        Route::controller(DivisionController::class)->prefix('divisions')->name('divisions.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{division}/edit', 'edit')->name('edit');
+            Route::put('/{division}', 'update')->name('update');
+            Route::patch('/{division}/toggle', 'toggle')->name('toggle');
+        });
 
-    Route::post('/admin/users', [UserController::class, 'store'])
-        ->name('admin.users.store'); 
-
-    Route::get('/admin/users/{user}/edit', [UserController::class, 'edit'])
-        ->name('admin.users.edit');
-
-    Route::put('/admin/users/{user}', [UserController::class, 'update'])
-        ->name('admin.users.update');
-
-    Route::patch('/admin/users/{user}/toggle', [UserController::class, 'toggle'])
-        ->name('admin.users.toggle');
-
-    Route::patch('/admin/users/{user}/reset-password', [UserController::class, 'resetPassword'])
-        ->name('admin.users.reset-password');
-
-    Route::get('/admin/divisions', [DivisionController::class, 'index'])
-        ->name('admin.divisions.index');     
-
-    Route::get('/admin/divisions/create', [DivisionController::class, 'create'])
-        ->name('admin.divisions.create');     
-
-    Route::post('/admin/divisions', [DivisionController::class, 'store'])
-        ->name('admin.divisions.store');      
-
-    Route::get('/admin/divisions/{division}/edit', [DivisionController::class, 'edit'])
-        ->name('admin.divisions.edit');            
-
-    Route::put('/admin/divisions/{division}', [DivisionController::class, 'update'])
-        ->name('admin.divisions.update');          
-
-    Route::patch('/admin/divisions/{division}/toggle', [DivisionController::class, 'toggle'])
-        ->name('admin.divisions.toggle');         
-
-});
+        Route::controller(GroupController::class)->prefix('groups')->name('groups.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{group}/edit', 'edit')->name('edit');            
+            Route::put('/{group}', 'update')->name('update');              
+            Route::patch('/{group}/toggle', 'toggle')->name('toggle');
+        });
+    });
 
 require __DIR__.'/auth.php';
