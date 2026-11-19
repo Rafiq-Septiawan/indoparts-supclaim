@@ -30,6 +30,7 @@
                             <th class="px-4 py-3">ID Karyawan</th>
                             <th class="px-4 py-3">Nama</th>
                             <th class="px-4 py-3">Role</th>
+                            <th class="px-4 py-3">Penempatan</th>
                             <th class="px-4 py-3">Status</th>
                             <th class="px-4 py-3">Aksi</th> 
                         </tr>
@@ -40,6 +41,17 @@
                                 <td class="px-4 py-3">{{ $user->employee_id }}</td>
                                 <td class="px-4 py-3">{{ $user->name }}</td>
                                 <td class="px-4 py-3">{{ ucfirst($user->role) }}</td>
+                                <td class="px-4 py-3">
+                                    @if ($user->activePlacement)
+                                        {{ $user->activePlacement->division->name }}
+                                        <span class="text-gray-500">/ {{ $user->activePlacement->group?->name ?? '-' }}</span>
+                                        @if ($user->activePlacement->position === 'kapok')
+                                            <span class="ml-1 text-xs px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800">Kapok</span>
+                                        @endif
+                                    @else
+                                        <span class="text-gray-400">Belum ditempatkan</span>
+                                    @endif
+                                </td>
                                 <td class="px-4 py-3">
                                     @if ($user->is_active)
                                         <span class="text-green-700">Aktif</span>
