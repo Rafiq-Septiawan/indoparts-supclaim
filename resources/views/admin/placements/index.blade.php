@@ -23,7 +23,61 @@
                     &larr; Kembali ke Kelola User
                 </a>
             </div>
+            @if ($errors->any())
+                <div class="mb-4 p-3 rounded bg-red-100 text-red-800 text-sm">
+                    <ul class="list-disc ml-5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
+            <div class="mb-6 bg-white shadow-sm sm:rounded-lg p-4">
+                <h3 class="font-semibold text-gray-800 mb-3">Tempatkan / Pindahkan</h3>
+
+                <form method="POST" action="{{ route('admin.users.placements.store', $user) }}"
+                      class="grid grid-cols-1 sm:grid-cols-3 gap-4"
+                      onsubmit="return confirm('Simpan penempatan baru untuk {{ $user->employee_id }}?')">
+                    @csrf
+
+                    <div>
+                        <label for="division_id" class="block text-sm text-gray-600 mb-1">Divisi</label>
+                        <select id="division_id" name="division_id" required
+                                class="w-full border-gray-300 rounded-md text-sm">
+                            <option value="">-- Pilih divisi --</option>
+                            @foreach ($divisions as $d)
+                                <option value="{{ $d->id }}" @selected(old('division_id') == $d->id)>{{ $d->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="position" class="block text-sm text-gray-600 mb-1">Jabatan</label>
+                        <select id="position" name="position" required
+                                class="w-full border-gray-300 rounded-md text-sm">
+                            <option value="user" @selected(old('position', 'user') === 'user')>User</option>
+                            <option value="kapok" @selected(old('position') === 'kapok')>Kapok</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="start_date" class="block text-sm text-gray-600 mb-1">Tanggal efektif</label>
+                        <input id="start_date" type="date" name="start_date" required
+                               value="{{ old('start_date', today()->format('Y-m-d')) }}"
+                               class="w-full border-gray-300 rounded-md text-sm">
+                    </div>
+
+                    <div class="sm:col-span-3 flex items-center gap-3">
+                        <button type="submit" class="px-4 py-2 bg-gray-800 text-white text-sm rounded-md">
+                            Simpan Penempatan
+                        </button>
+                        <span class="text-xs text-gray-500">
+                            Kelompok otomatis mengikuti divisi. Penempatan lama diberi tanggal berakhir, tidak dihapus.
+                        </span>
+                    </div>
+                </form>
+            </div>
             <div class="bg-white shadow-sm sm:rounded-lg overflow-x-auto">
                 <table class="min-w-full text-sm">
                     <thead class="bg-gray-50 text-left text-gray-600">

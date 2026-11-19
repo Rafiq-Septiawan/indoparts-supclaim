@@ -38,9 +38,11 @@ Route::middleware(['auth', 'password.changed', 'admin'])
             Route::patch('/{user}/toggle', 'toggle')->name('toggle');
             Route::patch('/{user}/reset-password', 'resetPassword')->name('reset-password');
         });
-        
+
         Route::get('/users/{user}/placements', [PlacementController::class, 'index'])
             ->name('users.placements.index');
+        Route::post('/users/{user}/placements', [PlacementController::class, 'store'])
+            ->name('users.placements.store');
 
         Route::controller(DivisionController::class)->prefix('divisions')->name('divisions.')->group(function () {
             Route::get('/', 'index')->name('index');
