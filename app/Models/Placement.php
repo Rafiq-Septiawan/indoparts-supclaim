@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Builder;
 
 class Placement extends Model
 {
@@ -37,5 +38,16 @@ class Placement extends Model
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
+    }
+
+        public function scopeActive(Builder $query, $date = null): Builder
+    {
+        $date = $date ?? today();
+
+        return $query->whereDate('start_date', '<=', $date)
+            ->where(function ($q) use ($date) {
+                $q->whereNull('end_date')
+                  ->orWhereDate('end_date', '>=', $date);
+            });
     }
 }
