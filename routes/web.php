@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\ForcePasswordController;
 use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\PlacementController;
 
 Route::get('/', fn () => view('welcome'));
 
@@ -37,6 +38,9 @@ Route::middleware(['auth', 'password.changed', 'admin'])
             Route::patch('/{user}/toggle', 'toggle')->name('toggle');
             Route::patch('/{user}/reset-password', 'resetPassword')->name('reset-password');
         });
+        
+        Route::get('/users/{user}/placements', [PlacementController::class, 'index'])
+            ->name('users.placements.index');
 
         Route::controller(DivisionController::class)->prefix('divisions')->name('divisions.')->group(function () {
             Route::get('/', 'index')->name('index');

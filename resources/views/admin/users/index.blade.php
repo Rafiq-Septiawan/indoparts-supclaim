@@ -50,6 +50,7 @@
                                 <td class="px-4 py-3">
                                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                                         <a href="{{ route('admin.users.edit', $user) }}" class="text-blue-700 underline">Edit</a>
+                                        <a href="{{ route('admin.users.placements.index', $user) }}" class="text-indigo-700 underline">Penempatan</a>
 
                                         @if ($user->id !== auth()->id())
                                             <form method="POST" action="{{ route('admin.users.toggle', $user) }}"
