@@ -40,6 +40,12 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             Route::get('/create', 'create')
                 ->name('create');
 
+            Route::get('/{report}/edit', 'edit')
+                ->name('edit');
+
+            Route::put('/{report}', 'update')
+                ->name('update');
+
             Route::post('/', 'store')
                 ->name('store');
         });

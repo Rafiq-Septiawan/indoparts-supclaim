@@ -21,7 +21,11 @@
 
     <div class="py-8">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
-
+            @if (session('success'))
+                <div class="rounded-lg bg-green-100 border border-green-300 p-4 text-green-800">
+                    {{ session('success') }}
+                </div>
+            @endif
             @forelse ($reports as $report)
                 <div class="bg-white shadow-sm rounded-xl p-4">
 
@@ -69,8 +73,8 @@
                         </p>
                     @endif
 
-                    {{-- Baris bawah: pelapor, kontainer, foto --}}
-                    <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs text-gray-500">
+                    {{-- Baris bawah: pelapor, kontainer, foto, edit --}}
+                    <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-xs text-gray-500">
                         @if ($showReporter)
                             <span>Pelapor: <span class="font-medium text-gray-700">{{ $report->user->name }}</span></span>
                         @endif
@@ -81,6 +85,13 @@
 
                         @if ($report->photos_count > 0)
                             <span>{{ $report->photos_count }} foto</span>
+                        @endif
+
+                        @if ($editAll || ($editGroupId && (int) $report->group_id === $editGroupId))
+                            <a href="{{ route('error-reports.edit', $report) }}"
+                               class="ms-auto font-medium text-indigo-600 hover:text-indigo-800">
+                                Edit
+                            </a>
                         @endif
                     </div>
                 </div>

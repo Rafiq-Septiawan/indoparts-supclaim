@@ -53,8 +53,12 @@ class ErrorReportController extends Controller
             ->orderByDesc('report_date')
             ->orderByDesc('id');
 
+            $editAll = false;       
+            $editGroupId = null; 
+
         if ($user->role === 'admin') {
             $title = 'Semua Laporan';
+            $editAll = true;
             $showReporter = true;
         } else {
             $placement = $user->activePlacement()->first();
@@ -67,6 +71,7 @@ class ErrorReportController extends Controller
 
                 $title = 'Laporan Kelompok';
                 $showReporter = true;
+                $editGroupId = (int) $placement->group_id;
             } else {
                 $query->where('user_id', $user->id);
 
@@ -80,7 +85,9 @@ class ErrorReportController extends Controller
         return view('error-reports.index', compact(
             'reports',
             'title',
-            'showReporter'
+            'showReporter',
+            'editAll',
+            'editGroupId'
         ));
     }
 
@@ -215,5 +222,87 @@ class ErrorReportController extends Controller
         return redirect()
             ->route('error-reports.create')
             ->with('success', 'Laporan kesalahan barang berhasil disimpan.');
+    }
+
+    private function authorizeEdit(ErrorReport $report): void
+    {
+        $user = Auth::user();
+
+        if (!$user instanceof User) {
+            abort(403, 'Akses tidak diizinkan.');
+        }
+
+        if ($user->role === 'admin') {
+            return;
+        }
+
+        $placement = $user->activePlacement()->first();
+
+        if (
+            $placement
+            && $placement->position === 'kapok'
+            && (int) $placement->group_id === (int) $report->group_id
+        ) {
+            return;
+        }
+
+        abort(403, 'Anda tidak berhak mengedit laporan ini.');
+    }
+
+    public function edit(ErrorReport $report)
+    {
+        $this->authorizeEdit($report);
+
+        $report->load(['user', 'division', 'group.division', 'supplier']);
+
+        $suppliers = Supplier::where(function ($q) use ($report) {
+                $q->where('is_active', true)
+                  ->orWhere('id', $report->supplier_id);
+            })
+            ->orderBy('name')
+            ->get();
+
+        return view('error-reports.edit', compact('report', 'suppliers'));
+    }
+
+    public function update(Request $request, ErrorReport $report)
+    {
+        $this->authorizeEdit($report);
+
+        $report->load('group.division');
+
+        $validated = $request->validate([
+            'supplier_id' => [
+                'required',
+                Rule::exists('suppliers', 'id')->where(function ($q) use ($report) {
+                    $q->where(function ($qq) use ($report) {
+                        $qq->where('is_active', true)
+                           ->orWhere('id', $report->supplier_id);
+                    });
+                }),
+            ],
+            'report_date' => ['required', 'date'],
+            'container_number' => ['nullable', 'string', 'max:255'],
+            'quantity' => ['required', 'integer', 'min:1'],
+            'unit' => ['required', Rule::in(['koli', 'pcs'])],
+            'notes' => ['nullable', 'string'],
+        ]);
+
+        $containerNumber = $report->group->division->has_container_number
+            ? ($validated['container_number'] ?? null)
+            : null;
+
+        $report->update([
+            'supplier_id' => $validated['supplier_id'],
+            'report_date' => $validated['report_date'],
+            'container_number' => $containerNumber,
+            'quantity' => $validated['quantity'],
+            'unit' => $validated['unit'],
+            'notes' => $validated['notes'] ?? null,
+        ]);
+
+        return redirect()
+            ->route('error-reports.index')
+            ->with('success', 'Laporan berhasil diperbarui.');
     }
 }

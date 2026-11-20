@@ -1,0 +1,237 @@
+@php
+    $currentSupplierId = (int) old('supplier_id', $report->supplier_id);
+    $currentType = optional($suppliers->firstWhere('id', $currentSupplierId))->type;
+@endphp
+
+<x-app-layout>
+    <x-slot name="header">
+        <div>
+            <h2 class="text-xl font-semibold text-gray-800">
+                Edit Laporan
+            </h2>
+            <p class="text-sm text-gray-500 mt-1">
+                Pelapor, divisi asal, dan kelompok tidak dapat diubah.
+            </p>
+        </div>
+    </x-slot>
+
+    <div class="py-8">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            @if ($errors->any())
+                <div class="mb-6 rounded-lg bg-red-100 border border-red-300 p-4 text-red-800">
+                    <p class="font-semibold mb-2">
+                        Terdapat kesalahan pada pengisian form:
+                    </p>
+
+                    <ul class="list-disc list-inside text-sm">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            {{-- Data terkunci --}}
+            <div class="bg-white shadow-sm rounded-xl p-6 mb-6">
+                <h3 class="font-semibold text-gray-800 mb-4">
+                    Data Laporan
+                </h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <p class="text-sm text-gray-500">Pelapor</p>
+                        <p class="font-medium text-gray-800">{{ $report->user->name }}</p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm text-gray-500">Divisi Asal</p>
+                        <p class="font-medium text-gray-800">{{ $report->division->name }}</p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm text-gray-500">Kelompok</p>
+                        <p class="font-medium text-gray-800">{{ $report->group->name }}</p>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Form edit --}}
+            <div class="bg-white shadow-sm rounded-xl p-6">
+
+                <form
+                    action="{{ route('error-reports.update', $report) }}"
+                    method="POST"
+                    x-data="{
+                        supplierType: '{{ $currentType }}',
+                        supplierId: '{{ $currentSupplierId }}',
+                        suppliers: @js($suppliers->map(fn ($supplier) => [
+                            'id' => $supplier->id,
+                            'name' => $supplier->name,
+                            'type' => $supplier->type
+                        ])->values())
+                    }"
+                >
+                    @csrf
+                    @method('PUT')
+
+                    <div class="space-y-6">
+
+                        {{-- Tanggal --}}
+                        <div>
+                            <label for="report_date"
+                                class="block text-sm font-medium text-gray-700 mb-2">
+                                Tanggal Laporan
+                            </label>
+
+                            <input
+                                type="date"
+                                name="report_date"
+                                id="report_date"
+                                value="{{ old('report_date', \Illuminate\Support\Carbon::parse($report->report_date)->toDateString()) }}"
+                                required
+                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                            >
+                        </div>
+
+                        {{-- Jenis supplier --}}
+                        <div>
+                            <label for="supplier_type"
+                                class="block text-sm font-medium text-gray-700 mb-2">
+                                Jenis Supplier
+                            </label>
+
+                            <select
+                                id="supplier_type"
+                                x-model="supplierType"
+                                @change="supplierId = ''"
+                                required
+                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                            >
+                                <option value="">Pilih jenis supplier</option>
+                                <option value="impor">Impor</option>
+                                <option value="lokal">Lokal</option>
+                            </select>
+                        </div>
+
+                        {{-- Nama supplier --}}
+                        <div>
+                            <label for="supplier_id"
+                                class="block text-sm font-medium text-gray-700 mb-2">
+                                Nama Supplier
+                            </label>
+
+                            <select
+                                name="supplier_id"
+                                id="supplier_id"
+                                x-model="supplierId"
+                                required
+                                :disabled="!supplierType"
+                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100"
+                            >
+                                <option value="">Pilih supplier</option>
+
+                                <template x-for="supplier in suppliers.filter(item => item.type === supplierType)" :key="supplier.id">
+                                    <option
+                                        :value="supplier.id"
+                                        :selected="String(supplier.id) === String(supplierId)"
+                                        x-text="supplier.name"
+                                    ></option>
+                                </template>
+                            </select>
+                        </div>
+
+                        {{-- Nomor kontainer: hanya jika kelompok laporan memakainya --}}
+                        @if ($report->group->division->has_container_number)
+                            <div>
+                                <label for="container_number"
+                                    class="block text-sm font-medium text-gray-700 mb-2">
+                                    Nomor Kontainer
+                                </label>
+
+                                <input
+                                    type="text"
+                                    name="container_number"
+                                    id="container_number"
+                                    value="{{ old('container_number', $report->container_number) }}"
+                                    placeholder="Masukkan nomor kontainer"
+                                    class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                >
+                            </div>
+                        @endif
+
+                        {{-- Jumlah --}}
+                        <div>
+                            <label for="quantity"
+                                class="block text-sm font-medium text-gray-700 mb-2">
+                                Jumlah Barang Bermasalah
+                            </label>
+
+                            <input
+                                type="number"
+                                name="quantity"
+                                id="quantity"
+                                min="1"
+                                value="{{ old('quantity', $report->quantity) }}"
+                                required
+                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                            >
+                        </div>
+
+                        {{-- Satuan --}}
+                        <div>
+                            <label for="unit"
+                                class="block text-sm font-medium text-gray-700 mb-2">
+                                Satuan Barang
+                            </label>
+
+                            <select
+                                name="unit"
+                                id="unit"
+                                required
+                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                            >
+                                <option value="">Pilih satuan</option>
+                                <option value="koli" @selected(old('unit', $report->unit) === 'koli')>Koli</option>
+                                <option value="pcs" @selected(old('unit', $report->unit) === 'pcs')>Pcs</option>
+                            </select>
+                        </div>
+
+                        {{-- Keterangan --}}
+                        <div>
+                            <label for="notes"
+                                class="block text-sm font-medium text-gray-700 mb-2">
+                                Keterangan Kesalahan
+                            </label>
+
+                            <textarea
+                                name="notes"
+                                id="notes"
+                                rows="4"
+                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                            >{{ old('notes', $report->notes) }}</textarea>
+                        </div>
+
+                        {{-- Tombol --}}
+                        <div class="flex flex-col sm:flex-row gap-3 pt-4 border-t">
+                            <button
+                                type="submit"
+                                class="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg transition"
+                            >
+                                Simpan Perubahan
+                            </button>
+
+                            <a
+                                href="{{ route('error-reports.index') }}"
+                                class="w-full sm:w-auto text-center px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg transition"
+                            >
+                                Batal
+                            </a>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</x-app-layout>
