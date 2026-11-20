@@ -40,6 +40,50 @@ class ErrorReportController extends Controller
         return $placement;
     }
 
+    public function index()
+    {
+        $user = Auth::user();
+
+        if (!$user instanceof User) {
+            abort(403, 'Akses tidak diizinkan.');
+        }
+
+        $query = ErrorReport::with(['user', 'division', 'group', 'supplier'])
+            ->withCount('photos')
+            ->orderByDesc('report_date')
+            ->orderByDesc('id');
+
+        if ($user->role === 'admin') {
+            $title = 'Semua Laporan';
+            $showReporter = true;
+        } else {
+            $placement = $user->activePlacement()->first();
+
+            if ($placement && $placement->position === 'kapok') {
+                $query->where(function ($q) use ($placement, $user) {
+                    $q->where('group_id', $placement->group_id)
+                    ->orWhere('user_id', $user->id);
+                });
+
+                $title = 'Laporan Kelompok';
+                $showReporter = true;
+            } else {
+                $query->where('user_id', $user->id);
+
+                $title = 'Laporan Saya';
+                $showReporter = false;
+            }
+        }
+
+        $reports = $query->paginate(15);
+
+        return view('error-reports.index', compact(
+            'reports',
+            'title',
+            'showReporter'
+        ));
+    }
+
     public function create()
     {
         $placement = $this->getActivePlacement();

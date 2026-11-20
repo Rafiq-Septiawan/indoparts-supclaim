@@ -1,0 +1,98 @@
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex items-center justify-between gap-4">
+            <div>
+                <h2 class="text-xl font-semibold text-gray-800">
+                    {{ $title }}
+                </h2>
+                <p class="text-sm text-gray-500 mt-1">
+                    {{ $reports->total() }} laporan
+                </p>
+            </div>
+
+            @if (auth()->user()->role !== 'admin')
+                <a href="{{ route('error-reports.create') }}"
+                   class="shrink-0 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg transition">
+                    + Laporan
+                </a>
+            @endif
+        </div>
+    </x-slot>
+
+    <div class="py-8">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
+
+            @forelse ($reports as $report)
+                <div class="bg-white shadow-sm rounded-xl p-4">
+
+                    {{-- Baris atas: supplier dan jumlah --}}
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <p class="font-semibold text-gray-800 truncate">
+                                    {{ $report->supplier->name }}
+                                </p>
+
+                                <span class="shrink-0 rounded px-1.5 py-0.5 text-xs font-medium
+                                    {{ $report->supplier->type === 'impor' ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700' }}">
+                                    {{ ucfirst($report->supplier->type) }}
+                                </span>
+                            </div>
+
+                            <p class="text-xs text-gray-500 mt-0.5">
+                                {{ \Illuminate\Support\Carbon::parse($report->report_date)->format('d/m/Y') }}
+                                &middot; {{ $report->group->name }}
+                            </p>
+                        </div>
+
+                        <div class="shrink-0 text-right">
+                            <p class="text-lg font-semibold text-gray-800 leading-none">
+                                {{ $report->quantity }}
+                            </p>
+                            <p class="text-xs text-gray-500 mt-1">
+                                {{ ucfirst($report->unit) }}
+                            </p>
+                        </div>
+                    </div>
+
+                    {{-- Penanda: pelapor membantu dari divisi lain --}}
+                    @if ($report->division_id !== $report->group->division_id)
+                        <p class="mt-2 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
+                            Bantuan dari divisi {{ $report->division->name }}
+                        </p>
+                    @endif
+
+                    {{-- Keterangan --}}
+                    @if ($report->notes)
+                        <p class="mt-2 text-sm text-gray-600">
+                            {{ \Illuminate\Support\Str::limit($report->notes, 120) }}
+                        </p>
+                    @endif
+
+                    {{-- Baris bawah: pelapor, kontainer, foto --}}
+                    <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs text-gray-500">
+                        @if ($showReporter)
+                            <span>Pelapor: <span class="font-medium text-gray-700">{{ $report->user->name }}</span></span>
+                        @endif
+
+                        @if ($report->container_number)
+                            <span>Kontainer: <span class="font-medium text-gray-700">{{ $report->container_number }}</span></span>
+                        @endif
+
+                        @if ($report->photos_count > 0)
+                            <span>{{ $report->photos_count }} foto</span>
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <div class="bg-white shadow-sm rounded-xl p-8 text-center text-gray-500">
+                    Belum ada laporan.
+                </div>
+            @endforelse
+
+            <div class="pt-2">
+                {{ $reports->links() }}
+            </div>
+        </div>
+    </div>
+</x-app-layout>

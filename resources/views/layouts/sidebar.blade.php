@@ -40,14 +40,19 @@
             Dashboard
         </a>
 
-        @unless ($isAdmin)
-            <p class="px-4 pt-6 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-600">Lapor</p>
+        <p class="px-4 pt-6 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-600">Laporan</p>
 
+        @unless ($isAdmin)
             <a href="{{ route('error-reports.create') }}"
-               class="{{ $base }} {{ request()->routeIs('error-reports.*') ? $on : $off }}">
+            class="{{ $base }} {{ request()->routeIs('error-reports.create') ? $on : $off }}">
                 Buat Laporan
             </a>
         @endunless
+
+        <a href="{{ route('error-reports.index') }}"
+        class="{{ $base }} {{ request()->routeIs('error-reports.index') ? $on : $off }}">
+            {{ $isAdmin ? 'Semua Laporan' : 'Daftar Laporan' }}
+        </a>
 
         @if ($isAdmin)
             <p class="px-4 pt-6 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-600">Kelola</p>

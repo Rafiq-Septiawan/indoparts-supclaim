@@ -34,6 +34,9 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         ->name('error-reports.')
         ->group(function () {
 
+            Route::get('/', 'index')
+                ->name('index');
+
             Route::get('/create', 'create')
                 ->name('create');
 
