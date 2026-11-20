@@ -48,7 +48,8 @@ class ErrorReportController extends Controller
             ->orderBy('name')
             ->get();
 
-        $groups = Group::where('is_active', true)
+        $groups = Group::with('division')
+            ->where('is_active', true)
             ->orderBy('name')
             ->get();
 
@@ -115,6 +116,12 @@ class ErrorReportController extends Controller
             ],
         ]);
 
+        $group = Group::with('division')->findOrFail($validated['group_id']);
+
+        $containerNumber = $group->division->has_container_number
+            ? ($validated['container_number'] ?? null)
+            : null;
+            
         $savedPaths = [];
 
         try {
@@ -122,6 +129,7 @@ class ErrorReportController extends Controller
                 $validated,
                 $request,
                 $placement,
+                $containerNumber,
                 &$savedPaths
             ) {
                 $report = ErrorReport::create([
@@ -130,7 +138,7 @@ class ErrorReportController extends Controller
                     'group_id' => $validated['group_id'],
                     'supplier_id' => $validated['supplier_id'],
                     'report_date' => $validated['report_date'],
-                    'container_number' => $validated['container_number'] ?? null,
+                    'container_number' => $containerNumber,
                     'quantity' => $validated['quantity'],
                     'unit' => $validated['unit'],
                     'notes' => $validated['notes'] ?? null,
