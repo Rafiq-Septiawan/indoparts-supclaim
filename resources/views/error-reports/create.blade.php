@@ -1,4 +1,3 @@
-
 <x-app-layout>
     <x-slot name="header">
         <div>
@@ -59,7 +58,7 @@
                     </div>
 
                     <div>
-                        <p class="text-sm text-gray-500">Kelompok</p>
+                        <p class="text-sm text-gray-500">Kelompok Anda</p>
                         <p class="font-medium text-gray-800">
                             {{ $placement->group->name }}
                         </p>
@@ -105,7 +104,35 @@
                                 class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
                             >
                         </div>
+                        
+                        {{-- Kelompok tempat melapor --}}
+                        <div>
+                            <label for="group_id"
+                                class="block text-sm font-medium text-gray-700 mb-2">
+                                Kelompok Tempat Melapor
+                            </label>
 
+                            <select
+                                name="group_id"
+                                id="group_id"
+                                required
+                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                            >
+                                @foreach ($groups as $group)
+                                    <option
+                                        value="{{ $group->id }}"
+                                        @selected((int) old('group_id', $placement->group_id) === $group->id)
+                                    >
+                                        {{ $group->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+
+                            <p class="text-xs text-gray-500 mt-1">
+                                Biarkan sesuai kelompok Anda. Ubah hanya jika Anda sedang membantu kelompok lain.
+                            </p>
+                        </div>
+                        
                         {{-- Jenis supplier --}}
                         <div>
                             <label for="supplier_type"

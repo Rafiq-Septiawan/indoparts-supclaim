@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ErrorReport;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Models\Group;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -13,9 +14,6 @@ use Illuminate\Validation\Rule;
 
 class ErrorReportController extends Controller
 {
-    /**
-     * Mengambil penempatan aktif user.
-     */
     private function getActivePlacement()
     {
         $user = Auth::user();
@@ -42,9 +40,6 @@ class ErrorReportController extends Controller
         return $placement;
     }
 
-    /**
-     * Menampilkan form laporan.
-     */
     public function create()
     {
         $placement = $this->getActivePlacement();
@@ -53,20 +48,27 @@ class ErrorReportController extends Controller
             ->orderBy('name')
             ->get();
 
+        $groups = Group::where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
         return view('error-reports.create', compact(
             'placement',
-            'suppliers'
+            'suppliers',
+            'groups'
         ));
     }
 
-    /**
-     * Menyimpan laporan baru.
-     */
     public function store(Request $request)
     {
         $placement = $this->getActivePlacement();
 
         $validated = $request->validate([
+            'group_id' => [
+            'required',
+                Rule::exists('groups', 'id')
+                    ->where('is_active', true),
+            ],
             'supplier_id' => [
                 'required',
                 Rule::exists('suppliers', 'id')
@@ -89,7 +91,7 @@ class ErrorReportController extends Controller
                 'integer',
                 'min:1',
             ],
-            
+
             'unit' => [
                 'required',
                 Rule::in(['koli', 'pcs']),
@@ -125,7 +127,7 @@ class ErrorReportController extends Controller
                 $report = ErrorReport::create([
                     'user_id' => Auth::id(),
                     'division_id' => $placement->division_id,
-                    'group_id' => $placement->group_id,
+                    'group_id' => $validated['group_id'],
                     'supplier_id' => $validated['supplier_id'],
                     'report_date' => $validated['report_date'],
                     'container_number' => $validated['container_number'] ?? null,
