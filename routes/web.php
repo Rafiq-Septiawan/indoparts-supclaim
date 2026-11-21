@@ -10,7 +10,8 @@ use App\Http\Controllers\ErrorReportController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => view('welcome'));
+Route::get('/', fn () => view('welcome'))->name('home');
+Route::get('/tentang', fn () => view('about'))->name('about');
 
 Route::middleware(['auth', 'password.changed'])->group(function () {
 
