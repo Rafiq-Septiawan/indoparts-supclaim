@@ -20,7 +20,7 @@ class WorkLogController extends Controller
         }
 
         $canStartPicking = false;
-        $query = WorkLog::with(['user', 'group'])
+        $query = WorkLog::with(['user', 'group', 'segments'])
             ->orderByDesc('started_at')
             ->orderByDesc('id');
 

@@ -53,6 +53,13 @@
             @endif
 
             @forelse ($workLogs as $log)
+             @php
+                    $closedSeconds = $log->segments
+                        ->whereNotNull('ended_at')
+                        ->sum(fn ($s) => $s->ended_at->timestamp - $s->started_at->timestamp);
+
+                    $openSince = $log->segments->whereNull('ended_at')->first()?->started_at->timestamp;
+                @endphp
                 <div class="bg-white shadow-sm rounded-xl p-4">
 
                     {{-- Baris atas: nama item dan jumlah --}}
@@ -83,10 +90,30 @@
                     </div>
 
                     {{-- Baris bawah: pekerja, status, waktu --}}
-                    <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-xs text-gray-500">
+                    <div
+                        class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-xs text-gray-500"
+                        x-data="{
+                            base: {{ $closedSeconds }},
+                            since: {{ $openSince ?? 'null' }},
+                            offset: {{ now()->timestamp }} * 1000 - Date.now(),
+                            tick: Date.now(),
+                            get seconds() {
+                                if (!this.since) return this.base;
+                                const nowSec = Math.floor((this.tick + this.offset) / 1000);
+                                return this.base + Math.max(0, nowSec - this.since);
+                            },
+                            get label() {
+                                const s = this.seconds;
+                                return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60]
+                                    .map(n => String(n).padStart(2, '0'))
+                                    .join(':');
+                            }
+                        }"
+                        x-init="if (since) setInterval(() => tick = Date.now(), 1000)">
                         <span>Pekerja: <span class="font-medium text-gray-700">{{ $log->user->name }}</span></span>
 
                         <span>Mulai: <span class="font-medium text-gray-700">{{ $log->started_at->format('d/m/Y H:i') }}</span></span>
+                        <span>Waktu kerja: <span class="font-semibold text-gray-800 tabular-nums" x-text="label">00:00:00</span></span>
 
                         @if ($log->finished_at)
                             <span>Selesai: <span class="font-medium text-gray-700">{{ $log->finished_at->format('d/m/Y H:i') }}</span></span>
