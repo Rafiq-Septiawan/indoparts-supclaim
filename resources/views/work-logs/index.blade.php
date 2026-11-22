@@ -15,13 +15,24 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <div>
-            <h2 class="text-xl font-semibold text-gray-800">
-                {{ $title }}
-            </h2>
-            <p class="text-sm text-gray-500 mt-1">
-                {{ $workLogs->total() }} pekerjaan
-            </p>
+        <div class="flex items-center justify-between gap-3">
+            <div>
+                <h2 class="text-xl font-semibold text-gray-800">
+                    {{ $title }}
+                </h2>
+                <p class="text-sm text-gray-500 mt-1">
+                    {{ $workLogs->total() }} pekerjaan
+                </p>
+            </div>
+
+            @if ($canStartPicking)
+                <a
+                    href="{{ route('work-logs.picking.create') }}"
+                    class="shrink-0 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg transition"
+                >
+                    Mulai Picking
+                </a>
+            @endif
         </div>
     </x-slot>
 

@@ -45,6 +45,10 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         ->group(function () {
             Route::get('/', 'index')
                 ->name('index');
+            Route::get('/picking/create', 'createPicking')
+                ->name('picking.create');
+            Route::post('/picking', 'storePicking')
+                ->name('picking.store');
         });
 });
 

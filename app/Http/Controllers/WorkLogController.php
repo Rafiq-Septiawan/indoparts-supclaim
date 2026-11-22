@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Division;
 use App\Models\User;
 use App\Models\WorkLog;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class WorkLogController extends Controller
 {
@@ -16,6 +19,7 @@ class WorkLogController extends Controller
             abort(403, 'Akses tidak diizinkan.');
         }
 
+        $canStartPicking = false;
         $query = WorkLog::with(['user', 'group'])
             ->orderByDesc('started_at')
             ->orderByDesc('id');
@@ -25,16 +29,15 @@ class WorkLogController extends Controller
         } else {
             $placement = $user->activePlacement()->first();
 
-            // Kode SPK yang pernah saya kerjakan (dipakai sebagai subquery)
             $myCodes = WorkLog::where('user_id', $user->id)->select('spk_code');
 
             $isKapok = $placement && $placement->position === 'kapok';
-
+                $canStartPicking = $placement
+                && $placement->division
+                && $placement->division->can_do_picking;
             $query->where(function ($q) use ($myCodes, $placement, $isKapok) {
-                // Pekerjaan saya + pekerjaan user lain dengan kode SPK yang sama
                 $q->whereIn('spk_code', $myCodes);
 
-                // Kapok: ditambah semua pekerjaan kelompoknya
                 if ($isKapok) {
                     $q->orWhere('group_id', $placement->group_id);
                 }
@@ -45,6 +48,80 @@ class WorkLogController extends Controller
 
         $workLogs = $query->paginate(15);
 
-        return view('work-logs.index', compact('workLogs', 'title'));
+        return view('work-logs.index', compact('workLogs', 'title', 'canStartPicking'));
+    }
+
+    public function createPicking()
+    {
+        $placement = $this->pickingPlacement();
+
+        return view('work-logs.create-picking', compact('placement'));
+    }
+
+    public function storePicking(Request $request)
+    {
+        $placement = $this->pickingPlacement();
+
+        $request->merge([
+            'spk_code' => mb_strtoupper(trim((string) $request->input('spk_code'))),
+            'item_name' => trim((string) $request->input('item_name')),
+        ]);
+
+        $data = $request->validate([
+            'spk_code' => ['required', 'string', 'max:50'],
+            'item_name' => ['required', 'string', 'max:150'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
+        ], [
+            'spk_code.required' => 'Kode SPK wajib diisi.',
+            'item_name.required' => 'Nama item wajib diisi.',
+            'quantity.required' => 'Quantity wajib diisi.',
+            'quantity.integer' => 'Quantity harus berupa angka bulat.',
+            'quantity.min' => 'Quantity minimal 1.',
+        ]);
+
+        DB::transaction(function () use ($data, $placement) {
+            $now = now();
+
+            $workLog = WorkLog::create([
+                'user_id' => Auth::id(),
+                'division_id' => $placement->division_id, 
+                'group_id' => $placement->group_id,       
+                'type' => 'picking',
+                'spk_code' => $data['spk_code'],
+                'item_name' => $data['item_name'],
+                'quantity' => $data['quantity'],
+                'status' => 'running',
+                'started_at' => $now,
+            ]);
+
+            $workLog->segments()->create(['started_at' => $now]);
+        });
+
+        return redirect()
+            ->route('work-logs.index')
+            ->with('success', 'Pekerjaan picking dimulai.');
+    }
+
+    private function pickingPlacement()
+    {
+        $user = Auth::user();
+
+        if (!$user instanceof User || $user->role === 'admin') {
+            abort(403, 'Admin tidak dapat memulai pekerjaan.');
+        }
+
+        $placement = $user->activePlacement()->first();
+
+        if (!$placement) {
+            abort(403, 'Anda belum memiliki penempatan aktif.');
+        }
+
+        $division = Division::find($placement->division_id);
+
+        if (!$division || !$division->can_do_picking) {
+            abort(403, 'Divisi Anda tidak melakukan picking.');
+        }
+
+        return $placement;
     }
 }
