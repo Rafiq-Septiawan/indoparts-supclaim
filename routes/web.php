@@ -49,6 +49,12 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
                 ->name('picking.create');
             Route::post('/picking', 'storePicking')
                 ->name('picking.store');
+            Route::patch('/{workLog}/hold', 'hold')
+                ->name('hold');
+            Route::patch('/{workLog}/resume', 'resume')
+                ->name('resume');
+            Route::patch('/{workLog}/confirm', 'confirm')
+                ->name('confirm');
         });
 });
 

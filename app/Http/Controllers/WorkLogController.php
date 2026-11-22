@@ -102,6 +102,87 @@ class WorkLogController extends Controller
             ->with('success', 'Pekerjaan picking dimulai.');
     }
 
+        public function hold(WorkLog $workLog)
+    {
+        $this->authorizeOwner($workLog);
+
+        $ok = DB::transaction(function () use ($workLog) {
+            $log = WorkLog::lockForUpdate()->findOrFail($workLog->id);
+
+            if ($log->status !== 'running') {
+                return false;
+            }
+            $log->segments()->whereNull('ended_at')->update(['ended_at' => now()]);
+            $log->update(['status' => 'on_hold']);
+
+            return true;
+        });
+
+        return $this->backWithResult($ok, 'Pekerjaan ditahan.', 'Pekerjaan ini tidak sedang berjalan.');
+    }
+
+    public function resume(WorkLog $workLog)
+    {
+        $this->authorizeOwner($workLog);
+
+        $ok = DB::transaction(function () use ($workLog) {
+            $log = WorkLog::lockForUpdate()->findOrFail($workLog->id);
+
+            if ($log->status !== 'on_hold') {
+                return false;
+            }
+
+            $log->segments()->create(['started_at' => now()]);
+            $log->update(['status' => 'running']);
+
+            return true;
+        });
+
+        return $this->backWithResult($ok, 'Pekerjaan dilanjutkan.', 'Pekerjaan ini tidak sedang ditahan.');
+    }
+
+    public function confirm(WorkLog $workLog)
+    {
+        $this->authorizeOwner($workLog);
+
+        $ok = DB::transaction(function () use ($workLog) {
+            $log = WorkLog::lockForUpdate()->findOrFail($workLog->id);
+
+            if ($log->status === 'done') {
+                return false;
+            }
+
+            $now = now();
+            $log->segments()->whereNull('ended_at')->update(['ended_at' => $now]);
+            $last = $log->segments()->orderByDesc('id')->first();
+
+            $log->update([
+                'status' => 'done',
+                'finished_at' => $last?->ended_at ?? $now,
+            ]);
+
+            return true;
+        });
+
+        return $this->backWithResult($ok, 'Pekerjaan dikonfirmasi selesai.', 'Pekerjaan ini sudah selesai.');
+    }
+
+    private function authorizeOwner(WorkLog $workLog): void
+    {
+        abort_unless(
+            Auth::id() === $workLog->user_id,
+            403,
+            'Hanya pemilik pekerjaan yang dapat mengubahnya.'
+        );
+    }
+
+    private function backWithResult(bool $ok, string $success, string $failure)
+    {
+        return $ok
+            ? back()->with('success', $success)
+            : back()->with('error', $failure);
+    }
+
     private function pickingPlacement()
     {
         $user = Auth::user();

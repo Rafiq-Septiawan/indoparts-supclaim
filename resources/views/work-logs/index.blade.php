@@ -40,8 +40,15 @@
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
 
             @if (session('success'))
+            
                 <div class="rounded-lg bg-green-100 border border-green-300 p-4 text-green-800">
                     {{ session('success') }}
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="rounded-lg bg-red-100 border border-red-300 p-4 text-red-800">
+                    {{ session('error') }}
                 </div>
             @endif
 
@@ -89,6 +96,41 @@
                             {{ $statusLabels[$log->status] ?? $log->status }}
                         </span>
                     </div>
+                    
+                    {{-- Tombol aksi: hanya pemilik, hanya jika belum selesai --}}
+                    @if ($log->user_id === auth()->id() && $log->status !== 'done')
+                        <div class="mt-3 flex flex-wrap gap-2 border-t pt-3">
+                            @if ($log->status === 'running')
+                                <form action="{{ route('work-logs.hold', $log) }}" method="POST">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit"
+                                        class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold rounded-lg transition">
+                                        Hold
+                                    </button>
+                                </form>
+                            @else
+                                <form action="{{ route('work-logs.resume', $log) }}" method="POST">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit"
+                                        class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-lg transition">
+                                        Lanjutkan
+                                    </button>
+                                </form>
+                            @endif
+
+                            <form action="{{ route('work-logs.confirm', $log) }}" method="POST"
+                                onsubmit="return confirm('Konfirmasi pekerjaan ini selesai?')">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit"
+                                    class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg transition">
+                                    Konfirmasi
+                                </button>
+                            </form>
+                        </div>
+                    @endif
                 </div>
             @empty
                 <div class="bg-white shadow-sm rounded-xl p-8 text-center text-gray-500">
