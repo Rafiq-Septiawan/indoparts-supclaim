@@ -54,6 +54,13 @@
             {{ $isAdmin ? 'Semua Laporan' : 'Daftar Laporan' }}
         </a>
 
+        <p class="px-4 pt-6 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-600">Produksi</p>
+
+        <a href="{{ route('work-logs.index') }}"
+           class="{{ $base }} {{ request()->routeIs('work-logs.*') ? $on : $off }}">
+            {{ $isAdmin ? 'Semua Pekerjaan' : 'Pekerjaan' }}
+        </a>
+
         @if ($isAdmin)
             <p class="px-4 pt-6 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-600">Kelola</p>
 

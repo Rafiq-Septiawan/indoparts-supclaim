@@ -1,0 +1,93 @@
+@php
+    $typeLabels = ['picking' => 'Picking', 'set' => 'Set'];
+    $typeColors = [
+        'picking' => 'bg-sky-100 text-sky-700',
+        'set'     => 'bg-emerald-100 text-emerald-700',
+    ];
+
+    $statusLabels = ['running' => 'Berjalan', 'on_hold' => 'Ditahan', 'done' => 'Selesai'];
+    $statusColors = [
+        'running' => 'bg-green-100 text-green-800',
+        'on_hold' => 'bg-amber-100 text-amber-800',
+        'done'    => 'bg-gray-100 text-gray-700',
+    ];
+@endphp
+
+<x-app-layout>
+    <x-slot name="header">
+        <div>
+            <h2 class="text-xl font-semibold text-gray-800">
+                {{ $title }}
+            </h2>
+            <p class="text-sm text-gray-500 mt-1">
+                {{ $workLogs->total() }} pekerjaan
+            </p>
+        </div>
+    </x-slot>
+
+    <div class="py-8">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
+
+            @if (session('success'))
+                <div class="rounded-lg bg-green-100 border border-green-300 p-4 text-green-800">
+                    {{ session('success') }}
+                </div>
+            @endif
+
+            @forelse ($workLogs as $log)
+                <div class="bg-white shadow-sm rounded-xl p-4">
+
+                    {{-- Baris atas: nama item dan jumlah --}}
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <p class="font-semibold text-gray-800 truncate">
+                                    {{ $log->item_name }}
+                                </p>
+
+                                <span class="shrink-0 rounded px-1.5 py-0.5 text-xs font-medium {{ $typeColors[$log->type] ?? 'bg-gray-100 text-gray-700' }}">
+                                    {{ $typeLabels[$log->type] ?? $log->type }}
+                                </span>
+                            </div>
+
+                            <p class="text-xs text-gray-500 mt-0.5">
+                                Kode: <span class="font-medium text-gray-700">{{ $log->spk_code }}</span>
+                                &middot; {{ $log->group?->name }}
+                            </p>
+                        </div>
+
+                        <div class="shrink-0 text-right">
+                            <p class="text-lg font-semibold text-gray-800 leading-none">
+                                {{ $log->quantity }}
+                            </p>
+                            <p class="text-xs text-gray-500 mt-1">pcs</p>
+                        </div>
+                    </div>
+
+                    {{-- Baris bawah: pekerja, status, waktu --}}
+                    <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-xs text-gray-500">
+                        <span>Pekerja: <span class="font-medium text-gray-700">{{ $log->user->name }}</span></span>
+
+                        <span>Mulai: <span class="font-medium text-gray-700">{{ $log->started_at->format('d/m/Y H:i') }}</span></span>
+
+                        @if ($log->finished_at)
+                            <span>Selesai: <span class="font-medium text-gray-700">{{ $log->finished_at->format('d/m/Y H:i') }}</span></span>
+                        @endif
+
+                        <span class="ms-auto rounded px-1.5 py-0.5 font-medium {{ $statusColors[$log->status] ?? 'bg-gray-100 text-gray-700' }}">
+                            {{ $statusLabels[$log->status] ?? $log->status }}
+                        </span>
+                    </div>
+                </div>
+            @empty
+                <div class="bg-white shadow-sm rounded-xl p-8 text-center text-gray-500">
+                    Belum ada pekerjaan.
+                </div>
+            @endforelse
+
+            <div class="pt-2">
+                {{ $workLogs->links() }}
+            </div>
+        </div>
+    </div>
+</x-app-layout>
