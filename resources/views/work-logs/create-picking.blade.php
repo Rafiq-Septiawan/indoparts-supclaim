@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <h2 class="text-xl font-semibold text-gray-800">
+            <h2 class="text-xl font-bold text-brand-navy">
                 Mulai Picking
             </h2>
             <p class="text-sm text-gray-500 mt-1">
@@ -66,7 +66,7 @@
                                 value="{{ old('spk_code') }}"
                                 placeholder="Contoh: SPK-001"
                                 required
-                                class="w-full rounded-lg border-gray-300 uppercase focus:border-indigo-500 focus:ring-indigo-500"
+                                class="w-full rounded-lg border-gray-300 uppercase focus:border-brand-sky focus:ring-brand-sky"
                             >
                             <p class="text-xs text-gray-500 mt-1">
                                 Satu kode untuk satu item. Huruf otomatis menjadi kapital.
@@ -84,7 +84,7 @@
                                 value="{{ old('item_name') }}"
                                 placeholder="Masukkan nama item"
                                 required
-                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky"
                             >
                         </div>
 
@@ -100,21 +100,21 @@
                                 value="{{ old('quantity') }}"
                                 placeholder="Masukkan jumlah"
                                 required
-                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky"
                             >
                         </div>
 
                         <div class="flex flex-col sm:flex-row gap-3 pt-4 border-t">
                             <button
                                 type="submit"
-                                class="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg transition"
+                                class="w-full sm:w-auto px-6 py-3 bg-brand-navy hover:bg-brand-navy-light text-white font-bold rounded-lg shadow-xs transition"
                             >
                                 Start
                             </button>
 
                             <a
                                 href="{{ route('work-logs.index') }}"
-                                class="w-full sm:w-auto text-center px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg transition"
+                                class="w-full sm:w-auto text-center px-6 py-3 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg shadow-xs transition"
                             >
                                 Kembali
                             </a>

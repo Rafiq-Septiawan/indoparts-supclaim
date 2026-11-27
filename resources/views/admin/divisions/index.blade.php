@@ -1,66 +1,73 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+        <h2 class="font-bold text-xl text-brand-navy leading-tight">
             Kelola Divisi
         </h2>
     </x-slot>
 
     <div class="py-6">
-        <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
             @if (session('success'))
-                <div class="mb-4 p-3 rounded bg-green-100 text-green-800 text-sm">
+                <div class="mb-4 p-3 rounded-lg bg-green-50 border border-green-200 text-green-800 text-sm">
                     {{ session('success') }}
                 </div>
             @endif
 
             <div class="mb-4">
                 <a href="{{ route('admin.divisions.create') }}"
-                   class="inline-block px-4 py-2 bg-gray-800 text-white text-sm rounded-md">
+                   class="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-navy hover:bg-brand-navy-light text-white text-sm font-semibold rounded-lg shadow-xs transition">
                     + Tambah Divisi
                 </a>
             </div>
 
-            <div class="bg-white shadow-sm sm:rounded-lg overflow-x-auto">
-                <table class="min-w-full text-sm">
-                    <thead class="bg-gray-50 text-left text-gray-600">
+            <div class="bg-white border border-slate-200/80 shadow-xs rounded-xl overflow-x-auto">
+                <table class="min-w-full text-sm divide-y divide-slate-200">
+                    <thead class="bg-slate-50 text-left text-slate-700 font-semibold">
                         <tr>
                             <th class="px-4 py-3">Nama Divisi</th>
                             <th class="px-4 py-3">Nomor Kontainer</th>
-                            <th class="px-4 py-3">Status</th>
-                            <th class="px-4 py-3">Aksi</th>
+                            <th class="px-4 py-3 text-center">Status</th>
+                            <th class="px-4 py-3 text-center">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y">
+                    <tbody class="divide-y divide-slate-100">
                         @forelse ($divisions as $division)
-                            <tr>
-                                <td class="px-4 py-3">{{ $division->name }}</td>
-                                <td class="px-4 py-3">{{ $division->has_container_number ? 'Ada' : 'Tidak ada' }}</td>
-                                <td class="px-4 py-3">
+                            <tr class="hover:bg-slate-50/60 transition">
+                                <td class="px-4 py-3 font-medium text-slate-800">{{ $division->name }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ $division->has_container_number ? 'Ada' : 'Tidak ada' }}</td>
+                                <td class="px-4 py-3 text-center align-middle whitespace-nowrap">
                                     @if ($division->is_active)
-                                        <span class="text-green-700">Aktif</span>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            Aktif
+                                        </span>
                                     @else
-                                        <span class="text-red-700">Nonaktif</span>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-brand-red border border-red-200">
+                                            Nonaktif
+                                        </span>
                                     @endif
                                 </td>
-                                    </tr>
-                                    <td class="px-4 py-3">
-                                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                        <a href="{{ route('admin.divisions.edit', $division) }}" class="text-blue-700 underline">Edit</a>
+                                <td class="px-4 py-3 text-center align-middle whitespace-nowrap">
+                                    <div class="inline-flex items-center justify-center gap-2">
+                                        <a href="{{ route('admin.divisions.edit', $division) }}"
+                                           class="inline-flex items-center px-3 py-1 text-xs font-semibold rounded-md bg-brand-sky-light text-brand-navy hover:bg-brand-navy hover:text-white transition shadow-2xs">
+                                            Edit
+                                        </a>
 
                                         <form method="POST" action="{{ route('admin.divisions.toggle', $division) }}"
                                             onsubmit="return confirm('{{ $division->is_active ? 'Nonaktifkan' : 'Aktifkan' }} divisi {{ $division->name }}?')">
                                             @csrf
                                             @method('PATCH')
                                             <button type="submit"
-                                                    class="underline {{ $division->is_active ? 'text-red-700' : 'text-green-700' }}">
+                                                    class="inline-flex items-center px-3 py-1 text-xs font-semibold rounded-md transition shadow-2xs {{ $division->is_active ? 'bg-red-50 text-brand-red hover:bg-brand-red hover:text-white border border-red-200' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200' }}">
                                                 {{ $division->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                             </button>
                                         </form>
                                     </div>
                                 </td>
+                            </tr>
                         @empty
                             <tr>
-                                <td colspan="3" class="px-4 py-6 text-center text-gray-500">
+                                <td colspan="4" class="px-4 py-6 text-center text-slate-500">
                                     Belum ada divisi.
                                 </td>
                             </tr>

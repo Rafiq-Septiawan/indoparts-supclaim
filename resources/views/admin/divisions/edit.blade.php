@@ -1,13 +1,13 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+        <h2 class="font-bold text-xl text-brand-navy leading-tight">
             Edit Divisi
         </h2>
     </x-slot>
 
     <div class="py-6">
         <div class="max-w-xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white shadow-sm sm:rounded-lg p-6">
+            <div class="bg-white border border-slate-200/80 shadow-xs sm:rounded-xl p-6">
                 <form method="POST" action="{{ route('admin.divisions.update', $division) }}" class="space-y-5">
                     @csrf
                     @method('PUT')

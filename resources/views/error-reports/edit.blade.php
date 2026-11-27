@@ -6,7 +6,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <h2 class="text-xl font-semibold text-gray-800">
+            <h2 class="text-xl font-bold text-brand-navy">
                 Edit Laporan
             </h2>
             <p class="text-sm text-gray-500 mt-1">
@@ -90,7 +90,7 @@
                                 id="report_date"
                                 value="{{ old('report_date', \Illuminate\Support\Carbon::parse($report->report_date)->toDateString()) }}"
                                 required
-                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky"
                             >
                         </div>
 
@@ -106,7 +106,7 @@
                                 x-model="supplierType"
                                 @change="supplierId = ''"
                                 required
-                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky"
                             >
                                 <option value="">Pilih jenis supplier</option>
                                 <option value="impor">Impor</option>
@@ -127,7 +127,7 @@
                                 x-model="supplierId"
                                 required
                                 :disabled="!supplierType"
-                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100"
+                                class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky disabled:bg-gray-100"
                             >
                                 <option value="">Pilih supplier</option>
 
@@ -155,7 +155,7 @@
                                     id="container_number"
                                     value="{{ old('container_number', $report->container_number) }}"
                                     placeholder="Masukkan nomor kontainer"
-                                    class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                    class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky"
                                 >
                             </div>
                         @endif
@@ -174,7 +174,7 @@
                                 min="1"
                                 value="{{ old('quantity', $report->quantity) }}"
                                 required
-                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky"
                             >
                         </div>
 
@@ -189,7 +189,7 @@
                                 name="unit"
                                 id="unit"
                                 required
-                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky"
                             >
                                 <option value="">Pilih satuan</option>
                                 <option value="koli" @selected(old('unit', $report->unit) === 'koli')>Koli</option>
@@ -208,7 +208,7 @@
                                 name="notes"
                                 id="notes"
                                 rows="4"
-                                class="w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky"
                             >{{ old('notes', $report->notes) }}</textarea>
                         </div>
 
@@ -216,14 +216,14 @@
                         <div class="flex flex-col sm:flex-row gap-3 pt-4 border-t">
                             <button
                                 type="submit"
-                                class="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg transition"
+                                class="w-full sm:w-auto px-6 py-3 bg-brand-red hover:bg-brand-red-dark text-white font-bold rounded-lg shadow-xs transition"
                             >
                                 Simpan Perubahan
                             </button>
 
                             <a
                                 href="{{ route('error-reports.index') }}"
-                                class="w-full sm:w-auto text-center px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg transition"
+                                class="w-full sm:w-auto text-center px-6 py-3 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg shadow-xs transition"
                             >
                                 Batal
                             </a>

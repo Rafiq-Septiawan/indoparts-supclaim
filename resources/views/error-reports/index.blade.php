@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex items-center justify-between gap-4">
             <div>
-                <h2 class="text-xl font-semibold text-gray-800">
+                <h2 class="text-xl font-bold text-brand-navy">
                     {{ $title }}
                 </h2>
                 <p class="text-sm text-gray-500 mt-1">
@@ -12,7 +12,7 @@
 
             @if (auth()->user()->role !== 'admin')
                 <a href="{{ route('error-reports.create') }}"
-                   class="shrink-0 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg transition">
+                   class="shrink-0 px-4 py-2 bg-brand-red hover:bg-brand-red-dark text-white text-sm font-bold rounded-lg shadow-xs transition">
                     + Laporan
                 </a>
             @endif
@@ -27,7 +27,7 @@
                 </div>
             @endif
             @forelse ($reports as $report)
-                <div class="bg-white shadow-sm rounded-xl p-4">
+                <div class="bg-white border border-slate-200/80 shadow-xs rounded-xl p-4">
 
                     {{-- Baris atas: supplier dan jumlah --}}
                     <div class="flex items-start justify-between gap-3">
@@ -89,7 +89,7 @@
 
                         @if ($editAll || ($editGroupId && (int) $report->group_id === $editGroupId))
                             <a href="{{ route('error-reports.edit', $report) }}"
-                               class="ms-auto font-medium text-indigo-600 hover:text-indigo-800">
+                               class="ms-auto font-semibold text-brand-navy hover:text-brand-red transition">
                                 Edit
                             </a>
                         @endif

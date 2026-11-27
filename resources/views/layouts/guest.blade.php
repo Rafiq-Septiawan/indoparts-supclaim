@@ -23,7 +23,7 @@
             <a href="{{ route('home') }}" class="flex items-center gap-2 focus:outline-hidden focus:ring-2 focus:ring-brand-sky rounded-md p-1" aria-label="Kembali ke Beranda PT Indoparts">
                 <img src="{{ asset('images/logo-indoparts.png') }}" 
                      alt="Logo PT Indoparts" 
-                     class="h-8 sm:h-10 w-auto object-contain">
+                     class="h-10 sm:h-12 w-auto object-contain">
             </a>
 
             <a href="{{ route('home') }}" 
