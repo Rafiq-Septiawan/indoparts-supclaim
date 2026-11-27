@@ -14,10 +14,10 @@
 @endphp
 
 <x-app-layout>
-    <x-slot name="header">
+        <x-slot name="header">
         <div class="flex items-center justify-between gap-3">
             <div>
-                <h2 class="text-xl font-semibold text-gray-800">
+                <h2 class="text-xl font-bold text-brand-navy">
                     {{ $title }}
                 </h2>
                 <p class="text-sm text-gray-500 mt-1">
@@ -25,14 +25,25 @@
                 </p>
             </div>
 
-            @if ($canStartPicking)
-                <a
-                    href="{{ route('work-logs.picking.create') }}"
-                    class="shrink-0 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg transition"
-                >
-                    Mulai Picking
-                </a>
-            @endif
+            <div class="flex shrink-0 flex-wrap gap-2">
+                @if ($canStartPicking)
+                    <a
+                        href="{{ route('work-logs.picking.create') }}"
+                        class="px-4 py-2 bg-brand-navy hover:bg-brand-navy-light text-white text-sm font-bold rounded-lg shadow-xs transition"
+                    >
+                        Mulai Picking
+                    </a>
+                @endif
+
+                @if ($canStartSet)
+                    <a
+                        href="{{ route('work-logs.set.create') }}"
+                        class="px-4 py-2 bg-brand-red hover:bg-brand-red-dark text-white text-sm font-bold rounded-lg shadow-xs transition"
+                    >
+                        Mulai Set
+                    </a>
+                @endif
+            </div>
         </div>
     </x-slot>
 
@@ -60,7 +71,7 @@
 
                     $openSince = $log->segments->whereNull('ended_at')->first()?->started_at->timestamp;
                 @endphp
-                <div class="bg-white shadow-sm rounded-xl p-4">
+                <div class="bg-white border border-slate-200/80 shadow-xs rounded-xl p-4">
 
                     {{-- Baris atas: nama item dan jumlah --}}
                     <div class="flex items-start justify-between gap-3">
@@ -126,33 +137,33 @@
                     
                     {{-- Tombol aksi: hanya pemilik, hanya jika belum selesai --}}
                     @if ($log->user_id === auth()->id() && $log->status !== 'done')
-                        <div class="mt-3 flex flex-wrap gap-2 border-t pt-3">
+                        <div class="mt-3 flex flex-col sm:flex-row gap-2 border-t pt-3">
                             @if ($log->status === 'running')
-                                <form action="{{ route('work-logs.hold', $log) }}" method="POST">
+                                <form action="{{ route('work-logs.hold', $log) }}" method="POST" class="w-full sm:w-auto">
                                     @csrf
                                     @method('PATCH')
                                     <button type="submit"
-                                        class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold rounded-lg transition">
+                                        class="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold rounded-lg shadow-xs transition">
                                         Hold
                                     </button>
                                 </form>
                             @else
-                                <form action="{{ route('work-logs.resume', $log) }}" method="POST">
+                                <form action="{{ route('work-logs.resume', $log) }}" method="POST" class="w-full sm:w-auto">
                                     @csrf
                                     @method('PATCH')
                                     <button type="submit"
-                                        class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-lg transition">
+                                        class="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 bg-brand-sky hover:bg-brand-sky-dark text-white text-sm font-bold rounded-lg shadow-xs transition">
                                         Lanjutkan
                                     </button>
                                 </form>
                             @endif
 
                             <form action="{{ route('work-logs.confirm', $log) }}" method="POST"
-                                onsubmit="return confirm('Konfirmasi pekerjaan ini selesai?')">
+                                onsubmit="return confirm('Konfirmasi pekerjaan ini selesai?')" class="w-full sm:w-auto">
                                 @csrf
                                 @method('PATCH')
                                 <button type="submit"
-                                    class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg transition">
+                                    class="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-lg shadow-xs transition">
                                     Konfirmasi
                                 </button>
                             </form>

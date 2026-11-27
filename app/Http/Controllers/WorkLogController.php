@@ -8,6 +8,7 @@ use App\Models\WorkLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class WorkLogController extends Controller
 {
@@ -20,6 +21,8 @@ class WorkLogController extends Controller
         }
 
         $canStartPicking = false;
+        $canStartSet = false;
+
         $query = WorkLog::with(['user', 'group', 'segments'])
             ->orderByDesc('started_at')
             ->orderByDesc('id');
@@ -29,15 +32,23 @@ class WorkLogController extends Controller
         } else {
             $placement = $user->activePlacement()->first();
 
+            // Kode SPK yang pernah saya kerjakan (dipakai sebagai subquery)
             $myCodes = WorkLog::where('user_id', $user->id)->select('spk_code');
 
             $isKapok = $placement && $placement->position === 'kapok';
-                $canStartPicking = $placement
+
+            $canStartPicking = $placement
                 && $placement->division
                 && $placement->division->can_do_picking;
+
+            // Set boleh dimulai semua user non-admin yang punya penempatan aktif
+            $canStartSet = (bool) $placement;
+
             $query->where(function ($q) use ($myCodes, $placement, $isKapok) {
+                // Pekerjaan saya + pekerjaan user lain dengan kode SPK yang sama
                 $q->whereIn('spk_code', $myCodes);
 
+                // Kapok: ditambah semua pekerjaan kelompoknya
                 if ($isKapok) {
                     $q->orWhere('group_id', $placement->group_id);
                 }
@@ -48,7 +59,7 @@ class WorkLogController extends Controller
 
         $workLogs = $query->paginate(15);
 
-        return view('work-logs.index', compact('workLogs', 'title', 'canStartPicking'));
+        return view('work-logs.index', compact('workLogs', 'title', 'canStartPicking', 'canStartSet'));
     }
 
     public function createPicking()
@@ -62,6 +73,8 @@ class WorkLogController extends Controller
     {
         $placement = $this->pickingPlacement();
 
+        // Normalisasi dulu: buang spasi tepi dan jadikan huruf besar,
+        // supaya "spk-001 " dan "SPK-001" dianggap kode yang sama.
         $request->merge([
             'spk_code' => mb_strtoupper(trim((string) $request->input('spk_code'))),
             'item_name' => trim((string) $request->input('item_name')),
@@ -79,39 +92,98 @@ class WorkLogController extends Controller
             'quantity.min' => 'Quantity minimal 1.',
         ]);
 
-        DB::transaction(function () use ($data, $placement) {
-            $now = now();
-
-            $workLog = WorkLog::create([
-                'user_id' => Auth::id(),
-                'division_id' => $placement->division_id, 
-                'group_id' => $placement->group_id,       
-                'type' => 'picking',
-                'spk_code' => $data['spk_code'],
-                'item_name' => $data['item_name'],
-                'quantity' => $data['quantity'],
-                'status' => 'running',
-                'started_at' => $now,
-            ]);
-
-            $workLog->segments()->create(['started_at' => $now]);
-        });
+        $this->startWork($placement, $data, 'picking');
 
         return redirect()
             ->route('work-logs.index')
             ->with('success', 'Pekerjaan picking dimulai.');
     }
 
-        public function hold(WorkLog $workLog)
+    public function createSet()
+    {
+        $placement = $this->setPlacement();
+        $codes = $this->eligibleSetCodes();
+
+        return view('work-logs.create-set', compact('placement', 'codes'));
+    }
+
+    public function storeSet(Request $request)
+    {
+        $placement = $this->setPlacement();
+
+        $request->merge([
+            'spk_code' => mb_strtoupper(trim((string) $request->input('spk_code'))),
+        ]);
+
+        // Aturan dicek di server saat menyimpan, karena daftar di form
+        // bisa sudah basi atau dimanipulasi.
+        $eligible = $this->eligibleSetCodes();
+
+        $data = $request->validate([
+            'spk_code' => ['required', 'string', Rule::in($eligible->pluck('spk_code')->all())],
+        ], [
+            'spk_code.required' => 'Kode SPK wajib dipilih.',
+            'spk_code.in' => 'Kode SPK tidak tersedia. Set hanya bisa dimulai setelah semua Picking dengan kode ini selesai dan belum ada Set untuk kode ini.',
+        ]);
+
+        // Nama item dan quantity diambil dari Picking, bukan dari form.
+        $source = $eligible->firstWhere('spk_code', $data['spk_code']);
+
+        $ok = DB::transaction(function () use ($placement, $source) {
+            // Kunci baris Picking dengan kode ini. Dua user yang menekan Start
+            // bersamaan akan antre, sehingga hanya satu yang lolos.
+            WorkLog::where('type', 'picking')
+                ->where('spk_code', $source->spk_code)
+                ->lockForUpdate()
+                ->get();
+
+            $masihAdaPickingBerjalan = WorkLog::where('type', 'picking')
+                ->where('spk_code', $source->spk_code)
+                ->whereIn('status', ['running', 'on_hold'])
+                ->exists();
+
+            $sudahAdaSet = WorkLog::where('type', 'set')
+                ->where('spk_code', $source->spk_code)
+                ->exists();
+
+            if ($masihAdaPickingBerjalan || $sudahAdaSet) {
+                return false;
+            }
+
+            $this->startWork($placement, [
+                'spk_code' => $source->spk_code,
+                'item_name' => $source->item_name,
+                'quantity' => (int) $source->quantity,
+            ], 'set');
+
+            return true;
+        });
+
+        if (!$ok) {
+            return redirect()
+                ->route('work-logs.set.create')
+                ->with('error', 'Kode ini sudah tidak tersedia untuk Set. Silakan pilih kode lain.');
+        }
+
+        return redirect()
+            ->route('work-logs.index')
+            ->with('success', 'Pekerjaan set dimulai.');
+    }
+
+    public function hold(WorkLog $workLog)
     {
         $this->authorizeOwner($workLog);
 
         $ok = DB::transaction(function () use ($workLog) {
+            // lockForUpdate: baris dikunci sementara supaya dua klik
+            // hampir bersamaan tidak memproses pekerjaan yang sama dua kali.
             $log = WorkLog::lockForUpdate()->findOrFail($workLog->id);
 
             if ($log->status !== 'running') {
                 return false;
             }
+
+            // Tutup segmen yang sedang terbuka (ended_at masih kosong)
             $log->segments()->whereNull('ended_at')->update(['ended_at' => now()]);
             $log->update(['status' => 'on_hold']);
 
@@ -132,6 +204,7 @@ class WorkLogController extends Controller
                 return false;
             }
 
+            // Lanjutkan = buka segmen baru, bukan mengubah segmen lama
             $log->segments()->create(['started_at' => now()]);
             $log->update(['status' => 'running']);
 
@@ -153,7 +226,14 @@ class WorkLogController extends Controller
             }
 
             $now = now();
+
+            // Kalau masih berjalan, tutup segmen terbuka sekarang.
+            // Kalau sedang ditahan, tidak ada segmen terbuka (tidak ada yang berubah).
             $log->segments()->whereNull('ended_at')->update(['ended_at' => $now]);
+
+            // Waktu selesai = akhir segmen terakhir, supaya pekerjaan yang
+            // ditahan lalu dikonfirmasi keesokan harinya tidak tercatat
+            // selesai di hari berikutnya.
             $last = $log->segments()->orderByDesc('id')->first();
 
             $log->update([
@@ -167,6 +247,10 @@ class WorkLogController extends Controller
         return $this->backWithResult($ok, 'Pekerjaan dikonfirmasi selesai.', 'Pekerjaan ini sudah selesai.');
     }
 
+    /**
+     * Hanya pemilik pekerjaan yang boleh mengubah status timer.
+     * Admin dan kapok mengoreksi lewat fitur koreksi terpisah nanti.
+     */
     private function authorizeOwner(WorkLog $workLog): void
     {
         abort_unless(
@@ -183,6 +267,10 @@ class WorkLogController extends Controller
             : back()->with('error', $failure);
     }
 
+    /**
+     * Penjaga akses Start Picking: bukan admin, punya penempatan aktif,
+     * dan divisinya boleh melakukan picking. Mengembalikan penempatannya.
+     */
     private function pickingPlacement()
     {
         $user = Auth::user();
@@ -204,5 +292,77 @@ class WorkLogController extends Controller
         }
 
         return $placement;
+    }
+
+    /**
+     * Penjaga akses Start Set: bukan admin dan punya penempatan aktif.
+     * Divisi apa pun boleh, tidak perlu can_do_picking.
+     */
+    private function setPlacement()
+    {
+        $user = Auth::user();
+
+        if (!$user instanceof User || $user->role === 'admin') {
+            abort(403, 'Admin tidak dapat memulai pekerjaan.');
+        }
+
+        $placement = $user->activePlacement()->first();
+
+        if (!$placement) {
+            abort(403, 'Anda belum memiliki penempatan aktif.');
+        }
+
+        return $placement;
+    }
+
+    /**
+     * Kode SPK yang boleh dipilih untuk Set:
+     * - punya Picking selesai,
+     * - TIDAK ada Picking dengan kode itu yang masih berjalan atau ditahan,
+     * - BELUM ada Set dengan kode itu (status apa pun).
+     * Mengembalikan baris berisi spk_code, item_name, dan quantity (dari Picking).
+     */
+    private function eligibleSetCodes()
+    {
+        $pickingBelumSelesai = WorkLog::where('type', 'picking')
+            ->whereIn('status', ['running', 'on_hold'])
+            ->select('spk_code');
+
+        $sudahAdaSet = WorkLog::where('type', 'set')
+            ->select('spk_code');
+
+        return WorkLog::where('type', 'picking')
+            ->where('status', 'done')
+            ->whereNotIn('spk_code', $pickingBelumSelesai)
+            ->whereNotIn('spk_code', $sudahAdaSet)
+            ->selectRaw('spk_code, MIN(item_name) as item_name, MIN(quantity) as quantity')
+            ->groupBy('spk_code')
+            ->orderBy('spk_code')
+            ->get();
+    }
+
+    /**
+     * Membuat pekerjaan baru beserta segmen pertamanya. Dipakai Picking dan Set.
+     * Transaksi: keduanya tersimpan bersama-sama atau tidak sama sekali.
+     */
+    private function startWork($placement, array $data, string $type): void
+    {
+        DB::transaction(function () use ($placement, $data, $type) {
+            $now = now();
+
+            $workLog = WorkLog::create([
+                'user_id' => Auth::id(),
+                'division_id' => $placement->division_id, // dari server
+                'group_id' => $placement->group_id,       // dari server
+                'type' => $type,
+                'spk_code' => $data['spk_code'],
+                'item_name' => $data['item_name'],
+                'quantity' => $data['quantity'],
+                'status' => 'running',
+                'started_at' => $now,
+            ]);
+
+            $workLog->segments()->create(['started_at' => $now]);
+        });
     }
 }

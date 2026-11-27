@@ -49,6 +49,10 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
                 ->name('picking.create');
             Route::post('/picking', 'storePicking')
                 ->name('picking.store');
+            Route::get('/set/create', 'createSet')
+                ->name('set.create');
+            Route::post('/set', 'storeSet')
+                ->name('set.store');
             Route::patch('/{workLog}/hold', 'hold')
                 ->name('hold');
             Route::patch('/{workLog}/resume', 'resume')
