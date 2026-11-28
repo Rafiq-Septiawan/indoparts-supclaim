@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use App\Exports\ErrorReportsExport;
+use Maatwebsite\Excel\Facades\Excel;
 
 class ErrorReportController extends Controller
 {
@@ -53,12 +55,14 @@ class ErrorReportController extends Controller
             ->orderByDesc('report_date')
             ->orderByDesc('id');
 
-            $editAll = false;       
-            $editGroupId = null; 
+        $editAll = false;
+        $editGroupId = null;
+        $canExport = false;
 
         if ($user->role === 'admin') {
             $title = 'Semua Laporan';
             $editAll = true;
+            $canExport = true;
             $showReporter = true;
         } else {
             $placement = $user->activePlacement()->first();
@@ -72,6 +76,7 @@ class ErrorReportController extends Controller
                 $title = 'Laporan Kelompok';
                 $showReporter = true;
                 $editGroupId = (int) $placement->group_id;
+                $canExport = true;
             } else {
                 $query->where('user_id', $user->id);
 
@@ -80,6 +85,21 @@ class ErrorReportController extends Controller
             }
         }
 
+        $rentang = [
+            'minggu' => [
+                now()->startOfWeek()->toDateString(),
+                now()->endOfWeek()->toDateString(),
+            ],
+            'bulan' => [
+                now()->startOfMonth()->toDateString(),
+                now()->endOfMonth()->toDateString(),
+            ],
+            'tahun' => [
+                now()->startOfYear()->toDateString(),
+                now()->endOfYear()->toDateString(),
+            ],
+        ];
+
         $reports = $query->paginate(15);
 
         return view('error-reports.index', compact(
@@ -87,8 +107,46 @@ class ErrorReportController extends Controller
             'title',
             'showReporter',
             'editAll',
-            'editGroupId'
+            'editGroupId',
+            'canExport',
+            'rentang'
         ));
+    }
+
+        public function export(Request $request)
+    {
+        $user = Auth::user();
+
+        if (!$user instanceof User) {
+            abort(403, 'Akses tidak diizinkan.');
+        }
+
+        // Admin: semua laporan. Kapok: hanya kelompoknya. Lainnya: ditolak.
+        $groupId = null;
+
+        if ($user->role !== 'admin') {
+            $placement = $user->activePlacement()->first();
+
+            if (!$placement || $placement->position !== 'kapok') {
+                abort(403, 'Anda tidak berhak mengunduh rekap.');
+            }
+
+            $groupId = (int) $placement->group_id;
+        }
+
+        $validated = $request->validate([
+            'dari' => ['required', 'date'],
+            'sampai' => ['required', 'date', 'after_or_equal:dari'],
+        ]);
+
+        $namaFile = 'rekap-laporan-'
+            . $validated['dari'] . '-sd-' . $validated['sampai']
+            . '.xlsx';
+
+        return Excel::download(
+            new ErrorReportsExport($validated['dari'], $validated['sampai'], $groupId),
+            $namaFile
+        );
     }
 
     public function create()

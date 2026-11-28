@@ -21,6 +21,56 @@
 
     <div class="py-8">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
+                        @if ($canExport)
+                <form method="GET"
+                      action="{{ route('error-reports.export') }}"
+                      x-data="{ dari: '{{ $rentang['bulan'][0] }}', sampai: '{{ $rentang['bulan'][1] }}' }"
+                      class="bg-white border border-slate-200/80 shadow-xs rounded-xl p-4 space-y-3">
+
+                    <div>
+                        <p class="text-sm font-semibold text-gray-800">Unduh Rekap Excel</p>
+                        <p class="text-xs text-gray-500 mt-0.5">
+                            Pilih rentang tanggal, atau pakai tombol cepat.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button"
+                                @click="dari = '{{ $rentang['minggu'][0] }}'; sampai = '{{ $rentang['minggu'][1] }}'"
+                                class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-gray-700 hover:bg-slate-50 transition">
+                            Minggu Ini
+                        </button>
+                        <button type="button"
+                                @click="dari = '{{ $rentang['bulan'][0] }}'; sampai = '{{ $rentang['bulan'][1] }}'"
+                                class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-gray-700 hover:bg-slate-50 transition">
+                            Bulan Ini
+                        </button>
+                        <button type="button"
+                                @click="dari = '{{ $rentang['tahun'][0] }}'; sampai = '{{ $rentang['tahun'][1] }}'"
+                                class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-gray-700 hover:bg-slate-50 transition">
+                            Tahun Ini
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-end gap-3">
+                        <div>
+                            <label class="block text-xs text-gray-500 mb-1">Dari</label>
+                            <input type="date" name="dari" x-model="dari" required
+                                   class="rounded-lg border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-500 mb-1">Sampai</label>
+                            <input type="date" name="sampai" x-model="sampai" required
+                                   class="rounded-lg border-slate-300 text-sm">
+                        </div>
+                        <button type="submit"
+                                class="px-4 py-2 bg-brand-navy text-white text-sm font-bold rounded-lg shadow-xs hover:opacity-90 transition">
+                            Unduh Excel
+                        </button>
+                    </div>
+                </form>
+            @endif
+            
             @if (session('success'))
                 <div class="rounded-lg bg-green-100 border border-green-300 p-4 text-green-800">
                     {{ session('success') }}

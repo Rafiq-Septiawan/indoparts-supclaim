@@ -29,6 +29,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         ->group(function () {
             Route::get('/', 'index')
                 ->name('index');
+            Route::get('/export', 'export')
+                ->name('export');
             Route::get('/create', 'create')
                 ->name('create');
             Route::get('/{report}/edit', 'edit')
