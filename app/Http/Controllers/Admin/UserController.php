@@ -39,7 +39,6 @@ class UserController extends Controller
             'role'                 => $data['role'],
             'password'             => $data['password'],
             'is_active'            => true,
-            'must_change_password' => false,
         ]);
 
         return redirect()
@@ -100,8 +99,7 @@ class UserController extends Controller
         ]);
 
         $user->update([
-            'password'             => $data['password'],
-            'must_change_password' => false,
+            'password' => $data['password'],
         ]);
 
         return redirect()

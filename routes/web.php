@@ -5,7 +5,6 @@ use App\Http\Controllers\Admin\GroupController;
 use App\Http\Controllers\Admin\PlacementController;
 use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Auth\ForcePasswordController;
 use App\Http\Controllers\ErrorReportController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\WorkLogController;
@@ -14,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', fn () => view('welcome'))->name('home');
 Route::get('/tentang', fn () => view('about'))->name('about');
 
-Route::middleware(['auth', 'password.changed'])->group(function () {
+Route::middleware('auth')->group(function () {
     Route::get('/dashboard', fn () => view('dashboard'))
         ->name('dashboard');
     Route::get('/profile', [ProfileController::class, 'edit'])
@@ -64,14 +63,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         });
 });
 
-Route::middleware('auth')->group(function () {
-    Route::get('/ganti-password', [ForcePasswordController::class, 'edit'])
-        ->name('password.force.edit');
-    Route::put('/ganti-password', [ForcePasswordController::class, 'update'])
-        ->name('password.force.update');
-});
-
-Route::middleware(['auth', 'password.changed', 'admin'])
+Route::middleware(['auth', 'admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
