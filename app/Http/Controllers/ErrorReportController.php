@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
-use App\Exports\ErrorReportsExport;
+use App\Exports\RekapWorkbook;
 use Maatwebsite\Excel\Facades\Excel;
 
 class ErrorReportController extends Controller
@@ -144,7 +144,7 @@ class ErrorReportController extends Controller
             . '.xlsx';
 
         return Excel::download(
-            new ErrorReportsExport($validated['dari'], $validated['sampai'], $groupId),
+            new RekapWorkbook($validated['dari'], $validated['sampai'], $groupId),
             $namaFile
         );
     }
