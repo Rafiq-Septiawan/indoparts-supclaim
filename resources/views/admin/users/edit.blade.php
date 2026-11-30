@@ -27,13 +27,6 @@
                     </div>
 
                     <div>
-                        <x-input-label for="email" value="Email (opsional)" />
-                        <x-text-input id="email" name="email" type="email"
-                            class="mt-1 block w-full" :value="old('email', $user->email)" />
-                        <x-input-error :messages="$errors->get('email')" class="mt-2" />
-                    </div>
-
-                    <div>
                         <x-input-label for="role" value="Role" />
                         @if ($user->id === auth()->id())
                             <input type="hidden" name="role" value="{{ $user->role }}">

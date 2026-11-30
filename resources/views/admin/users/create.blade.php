@@ -26,10 +26,10 @@
                     </div>
 
                     <div>
-                        <x-input-label for="email" value="Email (opsional)" />
-                        <x-text-input id="email" name="email" type="email"
-                            class="mt-1 block w-full" :value="old('email')" />
-                        <x-input-error :messages="$errors->get('email')" class="mt-2" />
+                        <x-input-label for="password" value="Password" />
+                        <x-text-input id="password" name="password" type="text"
+                            class="mt-1 block w-full" :value="old('password')" required autocomplete="off" />
+                        <x-input-error :messages="$errors->get('password')" class="mt-2" />
                     </div>
 
                     <div>
@@ -43,7 +43,7 @@
                     </div>
 
                     <p class="text-sm text-gray-500">
-                        Password awal otomatis <strong>123</strong>. User wajib menggantinya saat login pertama.
+                        Password ditentukan admin. Sampaikan ID Karyawan dan password ini kepada karyawan yang bersangkutan.
                     </p>
 
                     <div class="flex items-center gap-3">

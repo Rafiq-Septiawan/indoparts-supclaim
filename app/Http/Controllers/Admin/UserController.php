@@ -29,23 +29,22 @@ class UserController extends Controller
         $data = $request->validate([
             'employee_id' => ['required', 'string', 'max:50', 'unique:users,employee_id'],
             'name'        => ['required', 'string', 'max:255'],
-            'email'       => ['nullable', 'email', 'max:255', 'unique:users,email'],
+            'password'    => ['required', 'string', 'min:3', 'max:100'],
             'role'        => ['required', 'in:admin,user'],
         ]);
 
         User::create([
             'employee_id'          => $data['employee_id'],
             'name'                 => $data['name'],
-            'email'                => $data['email'] ?? null,
             'role'                 => $data['role'],
-            'password'             => '123',
+            'password'             => $data['password'],
             'is_active'            => true,
-            'must_change_password' => true,
+            'must_change_password' => false,
         ]);
 
         return redirect()
             ->route('admin.users.index')
-            ->with('success', 'User berhasil ditambahkan. Password awal: 123');
+            ->with('success', 'User berhasil ditambahkan.');
     }
 
     public function edit(User $user)
@@ -59,12 +58,9 @@ class UserController extends Controller
             'employee_id' => ['required', 'string', 'max:50',
                 Rule::unique('users', 'employee_id')->ignore($user->id)],
             'name'        => ['required', 'string', 'max:255'],
-            'email'       => ['nullable', 'email', 'max:255',
-                Rule::unique('users', 'email')->ignore($user->id)],
             'role'        => ['required', 'in:admin,user'],
         ]);
 
-        // Admin tidak boleh mengubah role akunnya sendiri
         if ($user->id === Auth::id()) {
             $data['role'] = $user->role;
         }
