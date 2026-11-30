@@ -87,6 +87,8 @@ Route::middleware(['auth', 'password.changed', 'admin'])
                 Route::patch('/{user}/toggle', 'toggle')->name('toggle');
                 Route::patch('/{user}/reset-password', 'resetPassword')
                     ->name('reset-password');
+                Route::get('/{user}/reset-password', 'resetPasswordForm')
+                    ->name('reset-password.edit');
             });
 
         Route::get('/users/{user}/placements', [PlacementController::class, 'index'])

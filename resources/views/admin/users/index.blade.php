@@ -80,6 +80,11 @@
                                             Penempatan
                                         </a>
 
+                                        <a href="{{ route('admin.users.reset-password.edit', $user) }}"
+                                           class="inline-flex items-center px-2.5 py-1 text-xs font-semibold rounded-md bg-amber-50 text-amber-700 hover:bg-amber-600 hover:text-white border border-amber-200 transition shadow-2xs">
+                                            Ganti Password
+                                        </a>
+
                                         @if ($user->id !== auth()->id())
                                             <form method="POST" action="{{ route('admin.users.toggle', $user) }}"
                                                 onsubmit="return confirm('{{ $user->is_active ? 'Nonaktifkan' : 'Aktifkan' }} user {{ $user->employee_id }}?')">
@@ -91,15 +96,6 @@
                                                 </button>
                                             </form>
 
-                                            <form method="POST" action="{{ route('admin.users.reset-password', $user) }}"
-                                                onsubmit="return confirm('Reset password user {{ $user->employee_id }} ke 123?')">
-                                                @csrf
-                                                @method('PATCH')
-                                                <button type="submit"
-                                                        class="inline-flex items-center px-2.5 py-1 text-xs font-semibold rounded-md bg-amber-50 text-amber-700 hover:bg-amber-600 hover:text-white border border-amber-200 transition shadow-2xs">
-                                                    Reset
-                                                </button>
-                                            </form>
                                         @endif
                                     </div>
                                 </td>

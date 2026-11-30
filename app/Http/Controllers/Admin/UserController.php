@@ -88,21 +88,25 @@ class UserController extends Controller
             ->with('success', "User {$user->employee_id} berhasil {$status}.");
     }
 
-    public function resetPassword(User $user)
+    public function resetPasswordForm(User $user)
     {
-        // Pengaman: akun sendiri diganti lewat halaman Profile
-        if ($user->id === Auth::id()) {
-            return back()->with('error', 'Password akunmu sendiri diganti lewat halaman Profile.');
-        }
+        return view('admin.users.reset-password', compact('user'));
+    }
+
+    public function resetPassword(Request $request, User $user)
+    {
+        $data = $request->validate([
+            'password' => ['required', 'string', 'min:3', 'max:100'],
+        ]);
 
         $user->update([
-            'password'             => '123',
-            'must_change_password' => true,
+            'password'             => $data['password'],
+            'must_change_password' => false,
         ]);
 
         return redirect()
             ->route('admin.users.index')
-            ->with('success', "Password {$user->employee_id} direset ke 123. User wajib menggantinya saat login berikutnya.");
+            ->with('success', "Password {$user->employee_id} berhasil diganti. Sampaikan password baru ini kepada karyawan yang bersangkutan.");
     }
 
 }
