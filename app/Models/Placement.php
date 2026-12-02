@@ -17,6 +17,11 @@ class Placement extends Model
         'end_date',
     ];
 
+    public const POSITIONS = [
+        'user'  => 'User',
+        'kapok' => 'Kapok',
+    ];
+    
     protected function casts(): array
     {
         return [
