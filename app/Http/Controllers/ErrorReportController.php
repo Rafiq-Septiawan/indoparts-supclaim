@@ -166,11 +166,32 @@ class ErrorReportController extends Controller
     {
         $placement = $this->getActivePlacement();
 
+        $customName = trim((string) $request->input('custom_supplier_name'));
+        $request->merge([
+            'supplier_id' => $request->filled('supplier_id') ? $request->input('supplier_id') : null,
+            'custom_supplier_name' => $customName !== '' ? $customName : null,
+            'supplier_type' => $request->filled('supplier_type') ? $request->input('supplier_type') : null,
+        ]);
+
         $validated = $request->validate([
             'supplier_id' => [
-                'required',
+                'nullable',
+                'required_without:custom_supplier_name',
                 Rule::exists('suppliers', 'id')
                     ->where('is_active', true),
+            ],
+
+            'custom_supplier_name' => [
+                'nullable',
+                'required_without:supplier_id',
+                'string',
+                'max:150',
+            ],
+
+            'supplier_type' => [
+                'nullable',
+                'required_with:custom_supplier_name',
+                Rule::in(['impor', 'lokal']),
             ],
 
             'report_date' => [
@@ -211,9 +232,14 @@ class ErrorReportController extends Controller
                 'mimes:jpg,jpeg,png,webp',
                 'max:2048',
             ],
+        ], [
+            'supplier_id.required_without' => 'Pilih supplier atau ketik nama supplier secara manual.',
+            'custom_supplier_name.required_without' => 'Pilih supplier atau ketik nama supplier secara manual.',
+            'supplier_type.required_with' => 'Jenis supplier wajib dipilih untuk supplier manual.',
         ]);
 
         $containerNumber = $validated['container_number'] ?? null;
+        $useCustomSupplier = ! empty($validated['custom_supplier_name']);
 
         $savedPaths = [];
 
@@ -223,12 +249,15 @@ class ErrorReportController extends Controller
                 $request,
                 $placement,
                 $containerNumber,
+                $useCustomSupplier,
                 &$savedPaths
             ) {
                 $report = ErrorReport::create([
                     'user_id' => Auth::id(),
                     'division_id' => $placement->division_id,
-                    'supplier_id' => $validated['supplier_id'],
+                    'supplier_id' => $useCustomSupplier ? null : $validated['supplier_id'],
+                    'custom_supplier_name' => $useCustomSupplier ? $validated['custom_supplier_name'] : null,
+                    'custom_supplier_type' => $useCustomSupplier ? $validated['supplier_type'] : null,
                     'report_date' => $validated['report_date'],
                     'container_number' => $containerNumber,
                     'quantity' => $validated['quantity'],
@@ -312,9 +341,17 @@ class ErrorReportController extends Controller
 
         $report->load('division');
 
+        $customName = trim((string) $request->input('custom_supplier_name'));
+        $request->merge([
+            'supplier_id' => $request->filled('supplier_id') ? $request->input('supplier_id') : null,
+            'custom_supplier_name' => $customName !== '' ? $customName : null,
+            'supplier_type' => $request->filled('supplier_type') ? $request->input('supplier_type') : null,
+        ]);
+
         $validated = $request->validate([
             'supplier_id' => [
-                'required',
+                'nullable',
+                'required_without:custom_supplier_name',
                 Rule::exists('suppliers', 'id')->where(function ($q) use ($report) {
                     $q->where(function ($qq) use ($report) {
                         $qq->where('is_active', true)
@@ -322,17 +359,26 @@ class ErrorReportController extends Controller
                     });
                 }),
             ],
+            'custom_supplier_name' => ['nullable', 'required_without:supplier_id', 'string', 'max:150'],
+            'supplier_type' => ['nullable', 'required_with:custom_supplier_name', Rule::in(['impor', 'lokal'])],
             'report_date' => ['required', 'date'],
             'container_number' => ['nullable', 'string', 'max:255'],
             'quantity' => ['required', 'integer', 'min:1'],
             'unit' => ['required', Rule::in(['koli', 'pcs'])],
             'notes' => ['nullable', 'string'],
+        ], [
+            'supplier_id.required_without' => 'Pilih supplier atau ketik nama supplier secara manual.',
+            'custom_supplier_name.required_without' => 'Pilih supplier atau ketik nama supplier secara manual.',
+            'supplier_type.required_with' => 'Jenis supplier wajib dipilih untuk supplier manual.',
         ]);
 
         $containerNumber = $validated['container_number'] ?? null;
+        $useCustomSupplier = ! empty($validated['custom_supplier_name']);
 
         $report->update([
-            'supplier_id' => $validated['supplier_id'],
+            'supplier_id' => $useCustomSupplier ? null : $validated['supplier_id'],
+            'custom_supplier_name' => $useCustomSupplier ? $validated['custom_supplier_name'] : null,
+            'custom_supplier_type' => $useCustomSupplier ? $validated['supplier_type'] : null,
             'report_date' => $validated['report_date'],
             'container_number' => $containerNumber,
             'quantity' => $validated['quantity'],

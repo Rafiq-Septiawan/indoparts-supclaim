@@ -69,6 +69,7 @@
                             $c->spk_code => [
                                 'item_name' => $c->item_name,
                                 'quantity' => (int) $c->quantity,
+                                'work_filter' => $c->work_filter,
                             ],
                         ]))
                     }"
@@ -91,7 +92,7 @@
                                 <option value="">Pilih kode SPK</option>
                                 @foreach ($codes as $code)
                                     <option value="{{ $code->spk_code }}">
-                                        {{ $code->spk_code }} — {{ $code->item_name }}
+                                        {{ $code->spk_code }} — {{ $code->item_name }} (Qty: {{ $code->quantity }}{{ $code->work_filter ? ' · ' . $code->work_filter : '' }})
                                     </option>
                                 @endforeach
                             </select>
@@ -107,7 +108,7 @@
                             class="rounded-lg bg-gray-50 border border-gray-200 p-4"
                         >
                             <p class="text-xs text-gray-500 mb-2">Data dari Picking</p>
-                            <div class="grid grid-cols-2 gap-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div>
                                     <p class="text-sm text-gray-500">Nama Item</p>
                                     <p class="font-medium text-gray-800" x-text="codes[selected]?.item_name"></p>
@@ -115,6 +116,10 @@
                                 <div>
                                     <p class="text-sm text-gray-500">Quantity</p>
                                     <p class="font-medium text-gray-800" x-text="codes[selected]?.quantity"></p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-500">Filter Pekerjaan</p>
+                                    <p class="font-medium text-gray-800" x-text="codes[selected]?.work_filter || '-'"></p>
                                 </div>
                             </div>
                         </div>

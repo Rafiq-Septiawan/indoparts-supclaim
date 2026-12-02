@@ -73,4 +73,31 @@ class User extends Authenticatable
 
         return (bool) $placement?->division?->isReceiving();
     }
+
+    public function isKapok(): bool
+    {
+        if ($this->role === 'admin') {
+            return false;
+        }
+
+        $placement = $this->relationLoaded('activePlacement')
+            ? $this->activePlacement
+            : $this->activePlacement()->first();
+
+        return $placement?->position === 'kapok';
+    }
+
+    public function hasDashboard(): bool
+    {
+        return $this->role === 'admin' || $this->isKapok();
+    }
+
+    public function homeRouteName(): string
+    {
+        if ($this->hasDashboard()) {
+            return 'dashboard';
+        }
+
+        return $this->isReceiving() ? 'error-reports.index' : 'work-logs.index';
+    }
 }

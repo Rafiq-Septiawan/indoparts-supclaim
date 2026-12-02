@@ -202,10 +202,13 @@ class SystemChangesTest extends TestCase
         $user = $this->makeUserInDivision($receiving, 'user', '50001');
         $supplier = Supplier::create(['name' => 'PT Tes Supplier', 'type' => 'impor', 'is_active' => true]);
 
-        $dashboard = $this->actingAs($user)->get('/dashboard');
-        $dashboard->assertOk();
-        $dashboard->assertDontSee('Pekerjaan Picking & Set');
-        $dashboard->assertSee('Laporan Kesalahan');
+        $this->actingAs($user)->get('/dashboard')->assertRedirect('/error-reports');
+
+        $reportsPage = $this->actingAs($user)->get('/error-reports');
+        $reportsPage->assertOk();
+        $reportsPage->assertDontSee('Pekerjaan Picking & Set');
+        $reportsPage->assertDontSee('Pekerjaan');
+        $reportsPage->assertSee('Daftar Laporan');
 
         // Blokir semua rute pekerjaan di sisi server
         $this->actingAs($user)->get('/work-logs')->assertForbidden();
@@ -339,26 +342,37 @@ class SystemChangesTest extends TestCase
     {
         $admin = $this->makeAdmin();
         $div = Division::create(['name' => 'Produksi 1', 'is_active' => true]);
+        $receiving = Division::create(['name' => 'Receiving', 'is_active' => true]);
         $kapok = $this->makeUserInDivision($div, 'kapok', '80001');
         $staff = $this->makeUserInDivision($div, 'user', '80002');
+        $recStaff = $this->makeUserInDivision($receiving, 'user', '80003');
 
-        // Dashboard header & navbar sesuai jabatan + tanpa pin profil bulat
+        // Dashboard hanya untuk admin & kapok; tanpa teks "Dashboard ...", label PT Indoparts, icon profil, atau status akun
         $adminDash = $this->actingAs($admin)->get('/dashboard');
         $adminDash->assertOk();
-        $adminDash->assertSee('Dashboard Admin');
+        $adminDash->assertDontSee('Dashboard Admin');
+        $adminDash->assertDontSee('PT Indoparts');
+        $adminDash->assertDontSee('Status Akun');
         $adminDash->assertDontSee('>Portal Karyawan<', false);
-        $adminDash->assertDontSee('rounded-full bg-brand-navy text-xs font-bold text-white', false);
+        $adminDash->assertDontSee('rounded-full bg-brand-sky', false);
 
         $kapokDash = $this->actingAs($kapok)->get('/dashboard');
         $kapokDash->assertOk();
-        $kapokDash->assertSee('Dashboard Ketua Divisi/Kapok');
+        $kapokDash->assertDontSee('Dashboard Ketua Divisi/Kapok');
+        $kapokDash->assertDontSee('PT Indoparts');
+        $kapokDash->assertDontSee('Status Akun');
         $kapokDash->assertSee('>Portal Karyawan<', false);
-        $kapokDash->assertDontSee('rounded-full bg-brand-navy text-xs font-bold text-white', false);
+        $kapokDash->assertDontSee('rounded-full bg-brand-sky', false);
 
-        $staffDash = $this->actingAs($staff)->get('/dashboard');
-        $staffDash->assertOk();
-        $staffDash->assertSee('Dashboard User');
-        $staffDash->assertSee('>Portal Karyawan<', false);
+        // User biasa (selain admin & kapok) dialihkan dari /dashboard dan sapaan tampil di sidebar tanpa menu Dashboard
+        $this->actingAs($staff)->get('/dashboard')->assertRedirect('/work-logs');
+        $this->actingAs($recStaff)->get('/dashboard')->assertRedirect('/error-reports');
+
+        $staffPage = $this->actingAs($staff)->get('/work-logs');
+        $staffPage->assertOk();
+        $staffPage->assertSee('Selamat Datang');
+        $staffPage->assertSee($staff->name);
+        $staffPage->assertDontSee('href="' . route('dashboard') . '"', false);
 
         // Kelola User: kolom penempatan admin = "Tidak ada penempatan"
         $usersPage = $this->actingAs($admin)->get('/admin/users');
@@ -391,16 +405,23 @@ class SystemChangesTest extends TestCase
         $staff = $this->makeUserInDivision($div, 'user', '90001');
         $supplier = Supplier::create(['name' => 'PT Mobile Jaya', 'type' => 'impor', 'is_active' => true]);
 
-        // Navbar atas menyembunyikan nama/ID di ponsel; sidebar mobile menampilkan nama & ID di atas dan tombol Keluar di bawah
-        foreach ([$admin, $staff] as $account) {
-            $dash = $this->actingAs($account)->get('/dashboard');
-            $dash->assertOk();
-            $dash->assertSee('<div class="hidden lg:flex items-center gap-3">', false);
-            $dash->assertSee('<div class="hidden lg:flex items-center gap-3 mb-3">', false);
-            $dash->assertSee($account->name);
-            $dash->assertSee($account->role === 'admin' ? 'Administrator' : $account->employee_id);
-            $dash->assertSee('Keluar');
-        }
+        // Navbar atas menyembunyikan nama/ID di ponsel; sidebar tanpa pin profil bulat
+        $adminPage = $this->actingAs($admin)->get('/dashboard');
+        $adminPage->assertOk();
+        $adminPage->assertSee('<div class="hidden lg:flex items-center gap-3">', false);
+        $adminPage->assertSee($admin->name);
+        $adminPage->assertSee('Administrator');
+        $adminPage->assertSee('Keluar');
+        $adminPage->assertDontSee('rounded-full bg-brand-sky', false);
+
+        $staffPage = $this->actingAs($staff)->get('/work-logs');
+        $staffPage->assertOk();
+        $staffPage->assertSee('<div class="hidden lg:flex items-center gap-3">', false);
+        $staffPage->assertSee($staff->name);
+        $staffPage->assertSee($staff->employee_id);
+        $staffPage->assertSee($div->name);
+        $staffPage->assertSee('Keluar');
+        $staffPage->assertDontSee('rounded-full bg-brand-sky', false);
 
         // Halaman kelola user, divisi, supplier punya tampilan ponsel (md:hidden) dengan tombol titik 3
         $usersPage = $this->actingAs($admin)->get('/admin/users');
@@ -420,5 +441,115 @@ class SystemChangesTest extends TestCase
         $suppliersPage->assertSee('md:hidden', false);
         $suppliersPage->assertSee('hidden md:block', false);
         $suppliersPage->assertSee('aria-label="Aksi untuk ' . $supplier->name . '"', false);
+    }
+
+    public function test_picking_work_filter_and_set_dropdown_info_and_shared_work_logs_search(): void
+    {
+        $div1 = Division::create(['name' => 'Produksi 1', 'can_do_picking' => true, 'is_active' => true]);
+        $div2 = Division::create(['name' => 'Produksi 2', 'can_do_picking' => false, 'is_active' => true]);
+
+        $picker = $this->makeUserInDivision($div1, 'user', '91001');
+        $setter = $this->makeUserInDivision($div2, 'user', '91002');
+
+        // Form mulai picking punya filter pekerjaan (Produksi 1 / Produksi 2)
+        $pickingForm = $this->actingAs($picker)->get('/work-logs/picking/create');
+        $pickingForm->assertOk();
+        $pickingForm->assertSee('name="work_filter"', false);
+        $pickingForm->assertSee('Produksi 1');
+        $pickingForm->assertSee('Produksi 2');
+
+        $this->actingAs($picker)->post('/work-logs/picking', [
+            'spk_code' => 'SPK-2026-0099',
+            'item_name' => 'Kampas Rem Depan',
+            'quantity' => 45,
+            'work_filter' => 'Produksi 2',
+        ])->assertRedirect('/work-logs');
+
+        $picking = WorkLog::where('spk_code', 'SPK-2026-0099')->firstOrFail();
+        $this->assertSame('Produksi 2', $picking->work_filter);
+
+        // User lain bisa melihat SPK yang di-start orang lain di Pekerjaan Saya
+        $setterList = $this->actingAs($setter)->get('/work-logs');
+        $setterList->assertOk();
+        $setterList->assertSee('SPK-2026-0099');
+        $setterList->assertSee('Kampas Rem Depan');
+
+        // Selesaikan picking agar muncul di dropdown Mulai Set
+        $this->actingAs($picker)->patch("/work-logs/{$picking->id}/confirm")->assertRedirect();
+
+        $setForm = $this->actingAs($setter)->get('/work-logs/set/create');
+        $setForm->assertOk();
+        $setForm->assertSee('SPK-2026-0099 — Kampas Rem Depan (Qty: 45 · Produksi 2)');
+        $setForm->assertSee('Filter Pekerjaan');
+
+        $this->actingAs($setter)->post('/work-logs/set', [
+            'spk_code' => 'SPK-2026-0099',
+        ])->assertRedirect('/work-logs');
+
+        $this->assertDatabaseHas('work_logs', [
+            'spk_code' => 'SPK-2026-0099',
+            'type' => 'set',
+            'work_filter' => 'Produksi 2',
+        ]);
+
+        // Buat SPK kedua lebih baru dan uji search keyword (belakang kode SPK) & urutan terbaru
+        WorkLog::create([
+            'user_id' => $picker->id,
+            'division_id' => $div1->id,
+            'type' => 'picking',
+            'spk_code' => 'SPK-2026-0150',
+            'item_name' => 'Filter Oli Baru',
+            'quantity' => 12,
+            'work_filter' => 'Produksi 1',
+            'status' => 'running',
+            'started_at' => now()->addMinute(),
+        ]);
+
+        $searchRes = $this->actingAs($setter)->get('/work-logs?q=0150');
+        $searchRes->assertOk();
+        $searchRes->assertSee('SPK-2026-0150');
+        $searchRes->assertDontSee('SPK-2026-0099');
+
+        $orderedRes = $this->actingAs($setter)->get('/work-logs');
+        $orderedRes->assertOk();
+        $orderedRes->assertSeeInOrder(['SPK-2026-0150', 'SPK-2026-0099']);
+    }
+
+    public function test_error_report_custom_supplier_and_reporter_id(): void
+    {
+        $admin = $this->makeAdmin();
+        $div = Division::create(['name' => 'Receiving', 'is_active' => true]);
+        $reporter = $this->makeUserInDivision($div, 'user', '92001');
+
+        $createPage = $this->actingAs($reporter)->get('/error-reports/create');
+        $createPage->assertOk();
+        $createPage->assertSee('ID Pelapor');
+        $createPage->assertSee('92001');
+        $createPage->assertSee('name="custom_supplier_name"', false);
+
+        // Simpan laporan dengan nama supplier ketik manual
+        $this->actingAs($reporter)->post('/error-reports', [
+            'supplier_type' => 'lokal',
+            'custom_supplier_name' => 'PT Ketik Manual Sejahtera',
+            'report_date' => today()->toDateString(),
+            'quantity' => 7,
+            'unit' => 'pcs',
+            'notes' => 'Kemasan penyok',
+        ])->assertRedirect('/error-reports/create');
+
+        $report = ErrorReport::where('custom_supplier_name', 'PT Ketik Manual Sejahtera')->firstOrFail();
+        $this->assertNull($report->supplier_id);
+        $this->assertSame('lokal', $report->custom_supplier_type);
+
+        // Admin melihat nama supplier manual + ID pelapor di daftar laporan dan form edit
+        $adminReports = $this->actingAs($admin)->get('/error-reports');
+        $adminReports->assertOk();
+        $adminReports->assertSee('PT Ketik Manual Sejahtera');
+        $adminReports->assertSee($reporter->name . ' (92001)');
+
+        $editPage = $this->actingAs($admin)->get("/error-reports/{$report->id}/edit");
+        $editPage->assertOk();
+        $editPage->assertSee('92001');
+        $editPage->assertSee('PT Ketik Manual Sejahtera');
     }
 }

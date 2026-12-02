@@ -109,14 +109,18 @@
                     {{-- Baris atas: supplier dan jumlah --}}
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
+                            @php
+                                $supplierName = $report->supplierDisplayName();
+                                $supplierType = $report->supplierDisplayType();
+                            @endphp
                             <div class="flex items-center gap-2">
                                 <p class="font-semibold text-gray-800 truncate">
-                                    {{ $report->supplier->name }}
+                                    {{ $supplierName }}
                                 </p>
 
                                 <span class="shrink-0 rounded px-1.5 py-0.5 text-xs font-medium
-                                    {{ $report->supplier->type === 'impor' ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700' }}">
-                                    {{ ucfirst($report->supplier->type) }}
+                                    {{ $supplierType === 'impor' ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700' }}">
+                                    {{ ucfirst($supplierType) }}
                                 </span>
                             </div>
 
@@ -172,11 +176,11 @@
 
                                     @if ($validIdx !== false)
                                         <button type="button"
-                                                @click="openLightbox(@js($validPhotos->pluck('full')->values()), {{ $validIdx }}, @js($report->supplier->name . ' (' . \Illuminate\Support\Carbon::parse($report->report_date)->format('d/m/Y') . ')'))"
+                                                @click="openLightbox(@js($validPhotos->pluck('full')->values()), {{ $validIdx }}, @js($supplierName . ' (' . \Illuminate\Support\Carbon::parse($report->report_date)->format('d/m/Y') . ')'))"
                                                 class="group relative h-16 w-16 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 hover:border-brand-sky focus:outline-hidden focus:ring-2 focus:ring-brand-sky transition"
                                                 title="Klik untuk memperbesar">
                                             <img src="{{ route('error-reports.photos.show', ['photo' => $photo, 'thumb' => 1]) }}"
-                                                 alt="Foto laporan {{ $report->supplier->name }}"
+                                                 alt="Foto laporan {{ $supplierName }}"
                                                  loading="lazy"
                                                  decoding="async"
                                                  class="h-full w-full object-cover group-hover:scale-105 transition-transform duration-150"
@@ -195,7 +199,7 @@
                     {{-- Baris bawah: pelapor, kontainer, foto, edit --}}
                     <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-xs text-gray-500">
                         @if ($showReporter)
-                            <span>Pelapor: <span class="font-medium text-gray-700">{{ $report->user->name }}</span></span>
+                            <span>Pelapor: <span class="font-medium text-gray-700">{{ $report->user->name }} ({{ $report->user->employee_id }})</span></span>
                         @endif
 
                         @if ($report->container_number)

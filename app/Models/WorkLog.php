@@ -8,6 +8,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class WorkLog extends Model
 {
+    public const WORK_FILTERS = [
+        'Produksi 1',
+        'Produksi 2',
+    ];
+
     protected $fillable = [
         'user_id',
         'division_id',
@@ -15,6 +20,7 @@ class WorkLog extends Model
         'spk_code',
         'item_name',
         'quantity',
+        'work_filter',
         'status',
         'started_at',
         'finished_at',

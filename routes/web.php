@@ -6,14 +6,23 @@ use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ErrorReportController;
 use App\Http\Controllers\WorkLogController;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => view('welcome'))->name('home');
 Route::get('/tentang', fn () => view('about'))->name('about');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/dashboard', fn () => view('dashboard'))
-        ->name('dashboard');
+    Route::get('/dashboard', function () {
+        $user = Auth::user();
+
+        if ($user instanceof User && ! $user->hasDashboard()) {
+            return redirect()->route($user->homeRouteName());
+        }
+
+        return view('dashboard');
+    })->name('dashboard');
     Route::controller(ErrorReportController::class)
         ->prefix('error-reports')
         ->name('error-reports.')

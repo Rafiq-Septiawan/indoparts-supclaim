@@ -1,58 +1,21 @@
 <x-app-layout>
-    @php
-        $dashboardTitle = match (true) {
-            auth()->user()->role === 'admin' => 'Dashboard Admin',
-            auth()->user()->activePlacement?->position === 'kapok' => 'Dashboard Ketua Divisi/Kapok',
-            default => 'Dashboard User',
-        };
-    @endphp
-    <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-                <h2 class="font-bold text-xl text-brand-navy leading-tight">
-                    {{ $dashboardTitle }}
-                </h2>
-                <p class="text-xs text-slate-500 mt-0.5">
-                    Sistem Pencatatan Kesalahan Barang & Pekerjaan Gudang
-                </p>
-            </div>
-            <div class="inline-flex items-center gap-2 self-start sm:self-auto px-3 py-1 rounded-full bg-brand-sky-light text-brand-navy text-xs font-semibold border border-brand-sky/30">
-                <span class="w-2 h-2 rounded-full bg-brand-red"></span>
-                <span>PT Indoparts</span>
-            </div>
-        </div>
-    </x-slot>
-
     <div class="py-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
-            <!-- Banner Sambutan Karyawan (Simpel, Bersih, Format Internal Perusahaan) -->
-            <div class="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                <div class="flex items-center gap-4">
-                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-navy text-lg font-bold text-white shadow-xs">
-                        {{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
-                    </span>
-                    <div>
-                        <h3 class="text-base sm:text-lg font-bold text-brand-navy">
-                            Selamat Datang, {{ auth()->user()->name }}
-                        </h3>
-                        <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
-                            ID Karyawan: <span class="font-semibold text-slate-800">{{ auth()->user()->employee_id }}</span>
-                            @if (auth()->user()->role === 'admin')
-                                &bull; <span class="text-brand-red font-semibold">Administrator</span>
-                            @elseif (auth()->user()->activePlacement)
-                                &bull; Divisi: <span class="font-medium text-slate-800">{{ auth()->user()->activePlacement->division?->name ?? '-' }}</span>
-                                &bull; Jabatan: <span class="font-medium text-slate-800">{{ \App\Models\Placement::POSITIONS[auth()->user()->activePlacement->position] ?? ucfirst(auth()->user()->activePlacement->position) }}</span>
-                            @endif
-                        </p>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-2 self-start md:self-auto">
-                    <span class="inline-flex items-center px-3 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        Status Akun: Aktif
-                    </span>
-                </div>
+            <!-- Banner Sambutan (tanpa icon profil dan tanpa label status akun) -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs">
+                <h3 class="text-base sm:text-lg font-bold text-brand-navy">
+                    Selamat Datang, {{ auth()->user()->name }}
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+                    ID Karyawan: <span class="font-semibold text-slate-800">{{ auth()->user()->employee_id }}</span>
+                    @if (auth()->user()->role === 'admin')
+                        &bull; <span class="text-brand-red font-semibold">Administrator</span>
+                    @elseif (auth()->user()->activePlacement)
+                        &bull; Divisi: <span class="font-medium text-slate-800">{{ auth()->user()->activePlacement->division?->name ?? '-' }}</span>
+                        &bull; Jabatan: <span class="font-medium text-slate-800">{{ \App\Models\Placement::POSITIONS[auth()->user()->activePlacement->position] ?? ucfirst(auth()->user()->activePlacement->position) }}</span>
+                    @endif
+                </p>
             </div>
 
             <!-- Kartu Navigasi Cepat Karyawan -->

@@ -31,10 +31,16 @@ class WorkLogController extends Controller
             'bulan' => null,
             'tahun' => null,
         ];
+        $search = trim((string) $request->input('q', ''));
 
         $query = WorkLog::with(['user', 'division', 'segments'])
             ->orderByDesc('started_at')
             ->orderByDesc('id');
+
+        if ($search !== '') {
+            $escaped = addcslashes(mb_strtoupper($search), '%_\\');
+            $query->where('spk_code', 'like', '%' . $escaped . '%');
+        }
 
         if ($isAdmin) {
             $title = 'Semua Pekerjaan';
@@ -90,9 +96,6 @@ class WorkLogController extends Controller
                 abort(403, 'Divisi Receiving hanya mengakses laporan kesalahan.');
             }
 
-            // Kode SPK yang pernah saya kerjakan (dipakai sebagai subquery)
-            $myCodes = WorkLog::where('user_id', $user->id)->select('spk_code');
-
             $isKapok = $placement && $placement->position === 'kapok';
 
             $canStartPicking = $placement
@@ -101,16 +104,6 @@ class WorkLogController extends Controller
 
             // Set boleh dimulai semua user non-admin yang punya penempatan aktif (kecuali Receiving - Langkah 7)
             $canStartSet = (bool) $placement;
-
-            $query->where(function ($q) use ($myCodes, $placement, $isKapok) {
-                // Pekerjaan saya + pekerjaan user lain dengan kode SPK yang sama
-                $q->whereIn('spk_code', $myCodes);
-
-                // Ketua Divisi/Kapok: ditambah semua pekerjaan divisinya
-                if ($isKapok) {
-                    $q->orWhere('division_id', $placement->division_id);
-                }
-            });
 
             $title = $isKapok ? 'Pekerjaan Divisi' : 'Pekerjaan Saya';
         }
@@ -125,7 +118,8 @@ class WorkLogController extends Controller
             'isAdmin',
             'divisions',
             'years',
-            'filters'
+            'filters',
+            'search'
         ));
     }
 
@@ -151,12 +145,15 @@ class WorkLogController extends Controller
             'spk_code' => ['required', 'string', 'max:50'],
             'item_name' => ['required', 'string', 'max:150'],
             'quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'work_filter' => ['required', Rule::in(WorkLog::WORK_FILTERS)],
         ], [
             'spk_code.required' => 'Kode SPK wajib diisi.',
             'item_name.required' => 'Nama item wajib diisi.',
             'quantity.required' => 'Quantity wajib diisi.',
             'quantity.integer' => 'Quantity harus berupa angka bulat.',
             'quantity.min' => 'Quantity minimal 1.',
+            'work_filter.required' => 'Filter pekerjaan wajib dipilih.',
+            'work_filter.in' => 'Filter pekerjaan harus Produksi 1 atau Produksi 2.',
         ]);
 
         $this->startWork($placement, $data, 'picking');
@@ -221,6 +218,7 @@ class WorkLogController extends Controller
                 'spk_code' => $source->spk_code,
                 'item_name' => $source->item_name,
                 'quantity' => (int) $source->quantity,
+                'work_filter' => $source->work_filter,
             ], 'set');
 
             return true;
@@ -412,7 +410,7 @@ class WorkLogController extends Controller
             ->where('status', 'done')
             ->whereNotIn('spk_code', $pickingBelumSelesai)
             ->whereNotIn('spk_code', $sudahAdaSet)
-            ->selectRaw('spk_code, MIN(item_name) as item_name, MIN(quantity) as quantity')
+            ->selectRaw('spk_code, MIN(item_name) as item_name, MIN(quantity) as quantity, MAX(work_filter) as work_filter')
             ->groupBy('spk_code')
             ->orderBy('spk_code')
             ->get();
@@ -434,6 +432,7 @@ class WorkLogController extends Controller
                 'spk_code' => $data['spk_code'],
                 'item_name' => $data['item_name'],
                 'quantity' => $data['quantity'],
+                'work_filter' => $data['work_filter'] ?? null,
                 'status' => 'running',
                 'started_at' => $now,
             ]);

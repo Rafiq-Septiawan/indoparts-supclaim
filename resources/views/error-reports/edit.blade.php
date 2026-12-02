@@ -1,6 +1,9 @@
 @php
-    $currentSupplierId = (int) old('supplier_id', $report->supplier_id);
-    $currentType = optional($suppliers->firstWhere('id', $currentSupplierId))->type;
+    $currentSupplierId = old('supplier_id', $report->supplier_id);
+    $currentCustomSupplier = old('custom_supplier_name', $report->custom_supplier_name ?? '');
+    $currentType = old('supplier_type', $currentSupplierId
+        ? optional($suppliers->firstWhere('id', (int) $currentSupplierId))->type
+        : ($report->custom_supplier_type ?? ''));
 @endphp
 
 <x-app-layout>
@@ -38,7 +41,12 @@
                     Data Laporan
                 </h3>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <p class="text-sm text-gray-500">ID Pelapor</p>
+                        <p class="font-medium text-gray-800">{{ $report->user->employee_id }}</p>
+                    </div>
+
                     <div>
                         <p class="text-sm text-gray-500">Pelapor</p>
                         <p class="font-medium text-gray-800">{{ $report->user->name }}</p>
@@ -58,8 +66,9 @@
                     action="{{ route('error-reports.update', $report) }}"
                     method="POST"
                     x-data="{
-                        supplierType: '{{ $currentType }}',
-                        supplierId: '{{ $currentSupplierId }}',
+                        supplierType: @js((string) $currentType),
+                        supplierId: @js((string) ($currentSupplierId ?? '')),
+                        customSupplierName: @js((string) $currentCustomSupplier),
                         suppliers: @js($suppliers->map(fn ($supplier) => [
                             'id' => $supplier->id,
                             'name' => $supplier->name,
@@ -97,6 +106,7 @@
                             </label>
 
                             <select
+                                name="supplier_type"
                                 id="supplier_type"
                                 x-model="supplierType"
                                 @change="supplierId = ''"
@@ -120,11 +130,12 @@
                                 name="supplier_id"
                                 id="supplier_id"
                                 x-model="supplierId"
-                                required
+                                @change="if (supplierId) customSupplierName = ''"
+                                :required="!customSupplierName.trim()"
                                 :disabled="!supplierType"
                                 class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky disabled:bg-gray-100"
                             >
-                                <option value="">Pilih supplier</option>
+                                <option value="">Pilih supplier dari daftar</option>
 
                                 <template x-for="supplier in suppliers.filter(item => item.type === supplierType)" :key="supplier.id">
                                     <option
@@ -134,6 +145,24 @@
                                     ></option>
                                 </template>
                             </select>
+
+                            <div class="mt-3">
+                                <label for="custom_supplier_name"
+                                    class="block text-xs font-medium text-gray-600 mb-1.5">
+                                    Atau Ketik Nama Supplier Sendiri <span class="font-normal text-gray-400">(jika tidak ada di daftar)</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="custom_supplier_name"
+                                    id="custom_supplier_name"
+                                    x-model="customSupplierName"
+                                    @input="if (customSupplierName.trim()) supplierId = ''"
+                                    :required="!supplierId"
+                                    :disabled="!supplierType"
+                                    placeholder="Ketik nama supplier secara manual"
+                                    class="w-full rounded-lg border-gray-300 text-sm focus:border-brand-sky focus:ring-brand-sky disabled:bg-gray-100"
+                                >
+                            </div>
                         </div>
 
                         {{-- Nomor kontainer (opsional) --}}

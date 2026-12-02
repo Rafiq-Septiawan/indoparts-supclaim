@@ -25,7 +25,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M4 12h10M4 17h16" />
                             </svg>
                         </button>
-                        <a href="{{ route('dashboard') }}" class="flex items-center gap-2 sm:gap-3">
+                        <a href="{{ route(auth()->user()->homeRouteName()) }}" class="flex items-center gap-2 sm:gap-3">
                             <img src="{{ asset('images/logo-indoparts.png') }}" alt="INDOPARTS" class="h-7 sm:h-8 w-auto object-contain">
                             @unless (auth()->user()->role === 'admin')
                                 <span class="hidden sm:inline-block h-5 w-px bg-slate-300"></span>
@@ -34,10 +34,19 @@
                         </a>
                     </div>
 
+                    @php
+                        $navUser = auth()->user();
+                        $navDivision = $navUser->role !== 'admin'
+                            ? $navUser->activePlacement?->division?->name
+                            : null;
+                    @endphp
                     <div class="hidden lg:flex items-center gap-3">
-                        <div class="flex flex-col text-right">
-                            <span class="text-xs font-semibold text-slate-800 truncate max-w-[150px]">{{ auth()->user()->name }}</span>
-                            <span class="text-[11px] text-slate-500">{{ auth()->user()->role === 'admin' ? 'Administrator' : auth()->user()->employee_id }}</span>
+                        <div class="flex flex-col text-right leading-tight">
+                            <span class="text-xs font-semibold text-slate-800 truncate max-w-[180px]">{{ $navUser->name }}</span>
+                            <span class="text-[11px] text-slate-500">{{ $navUser->role === 'admin' ? 'Administrator' : $navUser->employee_id }}</span>
+                            @if ($navDivision)
+                                <span class="text-[11px] font-medium text-brand-navy truncate max-w-[180px]">{{ $navDivision }}</span>
+                            @endif
                         </div>
                     </div>
                 </header>

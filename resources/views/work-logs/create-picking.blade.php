@@ -100,6 +100,25 @@
                             >
                         </div>
 
+                        <div>
+                            <label for="work_filter" class="block text-sm font-medium text-gray-700 mb-2">
+                                Filter Pekerjaan
+                            </label>
+                            <select
+                                name="work_filter"
+                                id="work_filter"
+                                required
+                                class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky"
+                            >
+                                <option value="">Pilih filter pekerjaan</option>
+                                @foreach (\App\Models\WorkLog::WORK_FILTERS as $filterOption)
+                                    <option value="{{ $filterOption }}" @selected(old('work_filter') === $filterOption)>
+                                        {{ $filterOption }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
                         <div class="flex flex-col sm:flex-row gap-3 pt-4 border-t">
                             <button
                                 type="submit"

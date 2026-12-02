@@ -119,6 +119,34 @@
                         </div>
                     </div>
                 </form>
+            @else
+                <form method="GET"
+                      action="{{ route('work-logs.index') }}"
+                      class="bg-white border border-slate-200/80 shadow-xs rounded-xl p-4">
+                    <label for="q" class="block text-xs font-medium text-gray-600 mb-1.5">
+                        Cari Kode SPK (ketik belakang kode SPK)
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="search"
+                               name="q"
+                               id="q"
+                               value="{{ $search }}"
+                               placeholder="Contoh: 001 atau SPK-001"
+                               class="flex-1 rounded-lg border-slate-300 text-sm uppercase focus:border-brand-sky focus:ring-brand-sky">
+                        <div class="flex items-center gap-2">
+                            <button type="submit"
+                                    class="flex-1 sm:flex-none px-4 py-2 bg-brand-navy hover:bg-brand-navy-light text-white text-sm font-semibold rounded-lg shadow-xs transition">
+                                Cari
+                            </button>
+                            @if ($search !== '')
+                                <a href="{{ route('work-logs.index') }}"
+                                   class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg transition">
+                                    Reset
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+                </form>
             @endif
 
             @if (session('success'))
@@ -160,6 +188,9 @@
                             <p class="text-xs text-gray-500 mt-0.5">
                                 Kode: <span class="font-medium text-gray-700">{{ $log->spk_code }}</span>
                                 &middot; {{ $log->division?->name }}
+                                @if ($log->work_filter)
+                                    &middot; <span class="font-medium text-brand-navy">{{ $log->work_filter }}</span>
+                                @endif
                             </p>
                         </div>
 

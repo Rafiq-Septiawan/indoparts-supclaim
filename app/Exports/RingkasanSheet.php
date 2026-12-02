@@ -5,7 +5,6 @@ namespace App\Exports;
 use App\Models\Division;
 use App\Models\ErrorReport;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithStyles;
@@ -67,13 +66,26 @@ class RingkasanSheet implements FromArray, WithTitle, ShouldAutoSize, WithStyles
         ];
 
         $top = $this->baseQuery()
-            ->select('supplier_id', DB::raw('COUNT(*) as total'))
-            ->groupBy('supplier_id')
-            ->orderByDesc('total')
-            ->orderBy('supplier_id')
-            ->limit(self::TOP_SUPPLIER)
             ->with('supplier')
-            ->get();
+            ->get()
+            ->groupBy(fn ($r) => $r->supplier_id
+                ? 'id:' . $r->supplier_id
+                : 'custom:' . mb_strtolower($r->custom_supplier_name ?? '') . '|' . ($r->custom_supplier_type ?? ''))
+            ->map(function ($group) {
+                $first = $group->first();
+
+                return [
+                    'name' => $first->supplierDisplayName(),
+                    'type' => ucfirst($first->supplierDisplayType()),
+                    'total' => $group->count(),
+                ];
+            })
+            ->sortBy([
+                ['total', 'desc'],
+                ['name', 'asc'],
+            ])
+            ->take(self::TOP_SUPPLIER)
+            ->values();
 
         if ($top->isEmpty()) {
             $rows[] = ['Belum ada laporan pada periode ini'];
@@ -81,9 +93,9 @@ class RingkasanSheet implements FromArray, WithTitle, ShouldAutoSize, WithStyles
 
         foreach ($top as $item) {
             $rows[] = [
-                $item->supplier?->name,
-                ucfirst((string) $item->supplier?->type),
-                $item->total,
+                $item['name'],
+                $item['type'],
+                $item['total'],
             ];
         }
 

@@ -12,6 +12,8 @@ class ErrorReport extends Model
         'user_id',
         'division_id',
         'supplier_id',
+        'custom_supplier_name',
+        'custom_supplier_type',
         'report_date',
         'container_number',
         'quantity',
@@ -42,6 +44,16 @@ class ErrorReport extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);
+    }
+
+    public function supplierDisplayName(): string
+    {
+        return $this->supplier?->name ?? $this->custom_supplier_name ?? '-';
+    }
+
+    public function supplierDisplayType(): string
+    {
+        return (string) ($this->supplier?->type ?? $this->custom_supplier_type ?? '');
     }
 
     public function photos(): HasMany

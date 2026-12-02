@@ -41,7 +41,14 @@
                     Informasi Pelapor
                 </h3>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+                    <div>
+                        <p class="text-sm text-gray-500">ID Pelapor</p>
+                        <p class="font-medium text-gray-800">
+                            {{ auth()->user()->employee_id }}
+                        </p>
+                    </div>
 
                     <div>
                         <p class="text-sm text-gray-500">Nama Pelapor</p>
@@ -68,8 +75,9 @@
                     method="POST"
                     enctype="multipart/form-data"
                     x-data="{
-                        supplierType: '',
-                        supplierId: '',
+                        supplierType: @js(old('supplier_type', '')),
+                        supplierId: @js((string) old('supplier_id', '')),
+                        customSupplierName: @js(old('custom_supplier_name', '')),
                         suppliers: @js($suppliers->map(fn ($supplier) => [
                             'id' => $supplier->id,
                             'name' => $supplier->name,
@@ -106,6 +114,7 @@
                             </label>
 
                             <select
+                                name="supplier_type"
                                 id="supplier_type"
                                 x-model="supplierType"
                                 @change="supplierId = ''"
@@ -129,15 +138,17 @@
                                 name="supplier_id"
                                 id="supplier_id"
                                 x-model="supplierId"
-                                required
+                                @change="if (supplierId) customSupplierName = ''"
+                                :required="!customSupplierName.trim()"
                                 :disabled="!supplierType"
                                 class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky disabled:bg-gray-100"
                             >
-                                <option value="">Pilih supplier</option>
+                                <option value="">Pilih supplier dari daftar</option>
 
                                 <template x-for="supplier in suppliers.filter(item => item.type === supplierType)" :key="supplier.id">
                                     <option
                                         :value="supplier.id"
+                                        :selected="String(supplier.id) === String(supplierId)"
                                         x-text="supplier.name"
                                     ></option>
                                 </template>
@@ -146,6 +157,24 @@
                             <p class="text-xs text-gray-500 mt-1">
                                 Supplier akan menyesuaikan jenis yang dipilih.
                             </p>
+
+                            <div class="mt-3">
+                                <label for="custom_supplier_name"
+                                    class="block text-xs font-medium text-gray-600 mb-1.5">
+                                    Atau Ketik Nama Supplier Sendiri <span class="font-normal text-gray-400">(jika tidak ada di daftar)</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="custom_supplier_name"
+                                    id="custom_supplier_name"
+                                    x-model="customSupplierName"
+                                    @input="if (customSupplierName.trim()) supplierId = ''"
+                                    :required="!supplierId"
+                                    :disabled="!supplierType"
+                                    placeholder="Ketik nama supplier secara manual"
+                                    class="w-full rounded-lg border-gray-300 text-sm focus:border-brand-sky focus:ring-brand-sky disabled:bg-gray-100"
+                                >
+                            </div>
                         </div>
 
                         {{-- Nomor kontainer (opsional) --}}
@@ -251,7 +280,7 @@
                             </button>
 
                             <a
-                                href="{{ route('dashboard') }}"
+                                href="{{ route(auth()->user()->homeRouteName()) }}"
                                 class="w-full sm:w-auto text-center px-6 py-3 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg shadow-xs transition"
                             >
                                 Kembali
