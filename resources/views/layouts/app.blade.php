@@ -27,19 +27,18 @@
                         </button>
                         <a href="{{ route('dashboard') }}" class="flex items-center gap-2 sm:gap-3">
                             <img src="{{ asset('images/logo-indoparts.png') }}" alt="INDOPARTS" class="h-7 sm:h-8 w-auto object-contain">
-                            <span class="hidden sm:inline-block h-5 w-px bg-slate-300"></span>
-                            <span class="text-xs sm:text-sm font-bold text-brand-navy tracking-tight">Portal Karyawan</span>
+                            @unless (auth()->user()->role === 'admin')
+                                <span class="hidden sm:inline-block h-5 w-px bg-slate-300"></span>
+                                <span class="text-xs sm:text-sm font-bold text-brand-navy tracking-tight">Portal Karyawan</span>
+                            @endunless
                         </a>
                     </div>
 
-                    <div class="flex items-center gap-3">
-                        <div class="hidden sm:flex flex-col text-right">
+                    <div class="hidden lg:flex items-center gap-3">
+                        <div class="flex flex-col text-right">
                             <span class="text-xs font-semibold text-slate-800 truncate max-w-[150px]">{{ auth()->user()->name }}</span>
                             <span class="text-[11px] text-slate-500">{{ auth()->user()->role === 'admin' ? 'Administrator' : auth()->user()->employee_id }}</span>
                         </div>
-                        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-navy text-xs font-bold text-white shadow-2xs">
-                            {{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
-                        </span>
                     </div>
                 </header>
 

@@ -41,7 +41,7 @@
                     Informasi Pelapor
                 </h3>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
                     <div>
                         <p class="text-sm text-gray-500">Nama Pelapor</p>
@@ -57,13 +57,6 @@
                         </p>
                     </div>
 
-                    <div>
-                        <p class="text-sm text-gray-500">Kelompok Anda</p>
-                        <p class="font-medium text-gray-800">
-                            {{ $placement->group->name }}
-                        </p>
-                    </div>
-
                 </div>
             </div>
 
@@ -75,19 +68,6 @@
                     method="POST"
                     enctype="multipart/form-data"
                     x-data="{
-                        groupId: '{{ old('group_id', $placement->group_id) }}',
-                        containerGroupIds: @js($groups->filter(fn ($g) => $g->division->has_container_number)->pluck('id')->values()),
-                        get showContainer() {
-                            return this.containerGroupIds.includes(Number(this.groupId));
-                        },
-                        supplierType: '',
-                        supplierId: '',
-                        suppliers: @js($suppliers->map(fn ($supplier) => [
-                            'id' => $supplier->id,
-                            'name' => $supplier->name,
-                            'type' => $supplier->type
-                        ])->values())
-                    }"
                         supplierType: '',
                         supplierId: '',
                         suppliers: @js($suppliers->map(fn ($supplier) => [
@@ -116,35 +96,6 @@
                                 required
                                 class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky"
                             >
-                        </div>
-                        
-                        {{-- Kelompok tempat melapor --}}
-                        <div>
-                            <label for="group_id"
-                                class="block text-sm font-medium text-gray-700 mb-2">
-                                Kelompok Tempat Melapor
-                            </label>
-
-                                <select
-                                    name="group_id"
-                                    id="group_id"
-                                    x-model="groupId"
-                                    required
-                                    class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky"
-                                >
-                                @foreach ($groups as $group)
-                                    <option
-                                        value="{{ $group->id }}"
-                                        @selected((int) old('group_id', $placement->group_id) === $group->id)
-                                    >
-                                        {{ $group->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-
-                            <p class="text-xs text-gray-500 mt-1">
-                                Biarkan sesuai kelompok Anda. Ubah hanya jika Anda sedang membantu kelompok lain.
-                            </p>
                         </div>
 
                         {{-- Jenis supplier --}}
@@ -197,11 +148,11 @@
                             </p>
                         </div>
 
-                        {{-- Nomor kontainer: muncul sesuai kelompok yang dipilih --}}
-                        <div x-show="showContainer" style="display: none;">
+                        {{-- Nomor kontainer (opsional) --}}
+                        <div>
                             <label for="container_number"
                                 class="block text-sm font-medium text-gray-700 mb-2">
-                                Nomor Kontainer
+                                Nomor Kontainer <span class="text-xs font-normal text-gray-400">(opsional)</span>
                             </label>
 
                             <input
@@ -209,9 +160,8 @@
                                 name="container_number"
                                 id="container_number"
                                 value="{{ old('container_number') }}"
-                                placeholder="Masukkan nomor kontainer"
-                                :disabled="!showContainer"
-                                class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky disabled:bg-gray-100"
+                                placeholder="Masukkan nomor kontainer (jika ada)"
+                                class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky"
                             >
                         </div>
 

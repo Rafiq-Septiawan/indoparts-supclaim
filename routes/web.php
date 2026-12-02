@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Admin\DivisionController;
-use App\Http\Controllers\Admin\GroupController;
 use App\Http\Controllers\Admin\PlacementController;
 use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\UserController;
@@ -25,6 +24,8 @@ Route::middleware('auth')->group(function () {
                 ->name('export');
             Route::get('/create', 'create')
                 ->name('create');
+            Route::get('/photos/{photo}', 'showPhoto')
+                ->name('photos.show');
             Route::get('/{report}/edit', 'edit')
                 ->name('edit');
             Route::put('/{report}', 'update')
@@ -86,18 +87,6 @@ Route::middleware(['auth', 'admin'])
                 Route::get('/{division}/edit', 'edit')->name('edit');
                 Route::put('/{division}', 'update')->name('update');
                 Route::patch('/{division}/toggle', 'toggle')->name('toggle');
-            });
-
-        Route::controller(GroupController::class)
-            ->prefix('groups')
-            ->name('groups.')
-            ->group(function () {
-                Route::get('/', 'index')->name('index');
-                Route::get('/create', 'create')->name('create');
-                Route::post('/', 'store')->name('store');
-                Route::get('/{group}/edit', 'edit')->name('edit');
-                Route::put('/{group}', 'update')->name('update');
-                Route::patch('/{group}/toggle', 'toggle')->name('toggle');
             });
 
         Route::controller(SupplierController::class)

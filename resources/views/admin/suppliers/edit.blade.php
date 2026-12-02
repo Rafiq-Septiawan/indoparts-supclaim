@@ -13,11 +13,13 @@
                     @method('PUT')
 
                     <div>
-                        <x-input-label value="Tipe Supplier" />
-                        <p class="mt-1 text-sm text-gray-700">
-                            {{ ucfirst($supplier->type) }}
-                            <span class="text-gray-400">(tipe tidak bisa diubah)</span>
-                        </p>
+                        <x-input-label for="type" value="Tipe Supplier" />
+                        <select id="type" name="type" required
+                            class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                            <option value="impor" @selected(old('type', $supplier->type) === 'impor')>Impor</option>
+                            <option value="lokal" @selected(old('type', $supplier->type) === 'lokal')>Lokal</option>
+                        </select>
+                        <x-input-error :messages="$errors->get('type')" class="mt-2" />
                     </div>
 
                     <div>

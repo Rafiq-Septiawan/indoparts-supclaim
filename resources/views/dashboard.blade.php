@@ -1,9 +1,16 @@
 <x-app-layout>
+    @php
+        $dashboardTitle = match (true) {
+            auth()->user()->role === 'admin' => 'Dashboard Admin',
+            auth()->user()->activePlacement?->position === 'kapok' => 'Dashboard Ketua Divisi/Kapok',
+            default => 'Dashboard User',
+        };
+    @endphp
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
                 <h2 class="font-bold text-xl text-brand-navy leading-tight">
-                    Dashboard Karyawan
+                    {{ $dashboardTitle }}
                 </h2>
                 <p class="text-xs text-slate-500 mt-0.5">
                     Sistem Pencatatan Kesalahan Barang & Pekerjaan Gudang
@@ -35,7 +42,7 @@
                                 &bull; <span class="text-brand-red font-semibold">Administrator</span>
                             @elseif (auth()->user()->activePlacement)
                                 &bull; Divisi: <span class="font-medium text-slate-800">{{ auth()->user()->activePlacement->division?->name ?? '-' }}</span>
-                                &bull; Kelompok: <span class="font-medium text-slate-800">{{ auth()->user()->activePlacement->group?->name ?? '-' }}</span>
+                                &bull; Jabatan: <span class="font-medium text-slate-800">{{ \App\Models\Placement::POSITIONS[auth()->user()->activePlacement->position] ?? ucfirst(auth()->user()->activePlacement->position) }}</span>
                             @endif
                         </p>
                     </div>
@@ -80,28 +87,30 @@
                     </div>
                 </div>
 
-                <!-- Kartu 2: Pekerjaan Gudang / Produksi -->
-                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col justify-between hover:border-brand-sky/60 transition">
-                    <div>
-                        <div class="flex items-center justify-between mb-3">
-                            <span class="text-xs font-bold uppercase tracking-wider text-brand-navy bg-brand-sky-light px-2.5 py-1 rounded border border-brand-sky/30">
-                                Produksi & Gudang
-                            </span>
+                @unless (auth()->user()->isReceiving())
+                    <!-- Kartu 2: Pekerjaan Gudang / Produksi -->
+                    <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col justify-between hover:border-brand-sky/60 transition">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-bold uppercase tracking-wider text-brand-navy bg-brand-sky-light px-2.5 py-1 rounded border border-brand-sky/30">
+                                    Produksi & Gudang
+                                </span>
+                            </div>
+                            <h4 class="text-base font-bold text-brand-navy mb-1.5">
+                                Pekerjaan Picking & Set
+                            </h4>
+                            <p class="text-xs text-slate-600 leading-relaxed mb-4">
+                                Pencatatan waktu kerja, pelacakan kode SPK, kuantitas item, serta pemantauan durasi pengerjaan harian.
+                            </p>
                         </div>
-                        <h4 class="text-base font-bold text-brand-navy mb-1.5">
-                            Pekerjaan Picking & Set
-                        </h4>
-                        <p class="text-xs text-slate-600 leading-relaxed mb-4">
-                            Pencatatan waktu kerja, pelacakan kode SPK, kuantitas item, serta pemantauan durasi pengerjaan harian.
-                        </p>
+                        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+                            <a href="{{ route('work-logs.index') }}" 
+                               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-white bg-brand-navy hover:bg-brand-navy-light transition shadow-xs">
+                                <span>Buka Pekerjaan</span>
+                            </a>
+                        </div>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
-                        <a href="{{ route('work-logs.index') }}" 
-                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-white bg-brand-navy hover:bg-brand-navy-light transition shadow-xs">
-                            <span>Buka Pekerjaan</span>
-                        </a>
-                    </div>
-                </div>
+                @endunless
 
                 @if (auth()->user()->role === 'admin')
                     <!-- Kartu 3: Kelola Master Data (Admin) -->
@@ -116,7 +125,7 @@
                                 Manajemen Master Data
                             </h4>
                             <p class="text-xs text-slate-600 leading-relaxed mb-4">
-                                Pengelolaan akun karyawan, divisi gudang, kelompok kerja operasional, dan data mitra supplier.
+                                Pengelolaan akun karyawan, divisi gudang, dan data mitra supplier.
                             </p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">

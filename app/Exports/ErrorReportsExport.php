@@ -18,7 +18,7 @@ class ErrorReportsExport implements FromQuery, WithHeadings, WithMapping, Should
     public function __construct(
         string $dari,
         string $sampai,
-        private ?int $groupId = null,
+        private ?int $divisionId = null,
     ) {
         $this->dari = Carbon::parse($dari)->startOfDay();
         $this->sampai = Carbon::parse($sampai)->endOfDay();
@@ -27,12 +27,12 @@ class ErrorReportsExport implements FromQuery, WithHeadings, WithMapping, Should
     public function query()
     {
         return ErrorReport::query()
-            ->with(['user', 'division', 'group', 'supplier'])
+            ->with(['user', 'division', 'supplier'])
             ->whereBetween('report_date', [
                 $this->dari->toDateString(),
                 $this->sampai->toDateString(),
             ])
-            ->when($this->groupId, fn ($q) => $q->where('group_id', $this->groupId))
+            ->when($this->divisionId, fn ($q) => $q->where('division_id', $this->divisionId))
             ->orderByDesc('report_date')
             ->orderByDesc('id');
     }
@@ -48,8 +48,7 @@ class ErrorReportsExport implements FromQuery, WithHeadings, WithMapping, Should
             'Tanggal',
             'ID Karyawan',
             'Pelapor',
-            'Divisi Asal',
-            'Kelompok',
+            'Divisi',
             'Supplier',
             'Tipe',
             'No. Kontainer',
@@ -66,7 +65,6 @@ class ErrorReportsExport implements FromQuery, WithHeadings, WithMapping, Should
             $report->user?->employee_id,
             $report->user?->name,
             $report->division?->name,
-            $report->group?->name,
             $report->supplier?->name,
             ucfirst((string) $report->supplier?->type),
             $report->container_number,

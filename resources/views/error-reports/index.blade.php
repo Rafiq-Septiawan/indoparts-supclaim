@@ -19,7 +19,34 @@
         </div>
     </x-slot>
 
-    <div class="py-8">
+    <div class="py-8"
+         x-data="{
+            lightboxOpen: false,
+            lightboxPhotos: [],
+            lightboxIndex: 0,
+            lightboxTitle: '',
+            openLightbox(photos, index, title) {
+                if (!photos.length) return;
+                this.lightboxPhotos = photos;
+                this.lightboxIndex = index;
+                this.lightboxTitle = title;
+                this.lightboxOpen = true;
+            },
+            closeLightbox() {
+                this.lightboxOpen = false;
+            },
+            prevPhoto() {
+                if (this.lightboxPhotos.length < 2) return;
+                this.lightboxIndex = (this.lightboxIndex - 1 + this.lightboxPhotos.length) % this.lightboxPhotos.length;
+            },
+            nextPhoto() {
+                if (this.lightboxPhotos.length < 2) return;
+                this.lightboxIndex = (this.lightboxIndex + 1) % this.lightboxPhotos.length;
+            }
+         }"
+         @keydown.escape.window="closeLightbox()"
+         @keydown.left.window="if (lightboxOpen) prevPhoto()"
+         @keydown.right.window="if (lightboxOpen) nextPhoto()">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
                         @if ($canExport)
                 <form method="GET"
@@ -95,7 +122,7 @@
 
                             <p class="text-xs text-gray-500 mt-0.5">
                                 {{ \Illuminate\Support\Carbon::parse($report->report_date)->format('d/m/Y') }}
-                                &middot; {{ $report->group->name }}
+                                &middot; {{ $report->division->name }}
                             </p>
                         </div>
 
@@ -109,19 +136,61 @@
                         </div>
                     </div>
 
-                    {{-- Penanda: pelapor membantu dari divisi lain --}}
-                    @if ($report->division_id !== $report->group->division_id)
-                        <p class="mt-2 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
-                            Bantuan dari divisi {{ $report->division->name }}
-                        </p>
-                    @endif
-
                     {{-- Keterangan --}}
                     @if ($report->notes)
                         <p class="mt-2 text-sm text-gray-600">
                             {{ \Illuminate\Support\Str::limit($report->notes, 120) }}
                         </p>
                     @endif
+
+                    {{-- Lampiran foto laporan --}}
+                    @php
+                        $validPhotos = $report->photos
+                            ->filter(fn ($photo) => $photo->fileExists())
+                            ->values()
+                            ->map(fn ($photo) => [
+                                'id' => $photo->id,
+                                'full' => route('error-reports.photos.show', $photo),
+                                'thumb' => route('error-reports.photos.show', ['photo' => $photo, 'thumb' => 1]),
+                            ]);
+                    @endphp
+
+                    <div class="mt-3">
+                        @if ($report->photos->isEmpty())
+                            <div class="inline-flex items-center gap-2 rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-400">
+                                <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                                <span>Tidak ada foto lampiran</span>
+                            </div>
+                        @else
+                            <div class="flex flex-wrap items-center gap-2">
+                                @foreach ($report->photos as $photo)
+                                    @php
+                                        $validIdx = $validPhotos->search(fn ($p) => $p['id'] === $photo->id);
+                                    @endphp
+
+                                    @if ($validIdx !== false)
+                                        <button type="button"
+                                                @click="openLightbox(@js($validPhotos->pluck('full')->values()), {{ $validIdx }}, @js($report->supplier->name . ' (' . \Illuminate\Support\Carbon::parse($report->report_date)->format('d/m/Y') . ')'))"
+                                                class="group relative h-16 w-16 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 hover:border-brand-sky focus:outline-hidden focus:ring-2 focus:ring-brand-sky transition"
+                                                title="Klik untuk memperbesar">
+                                            <img src="{{ route('error-reports.photos.show', ['photo' => $photo, 'thumb' => 1]) }}"
+                                                 alt="Foto laporan {{ $report->supplier->name }}"
+                                                 loading="lazy"
+                                                 decoding="async"
+                                                 class="h-full w-full object-cover group-hover:scale-105 transition-transform duration-150"
+                                                 x-on:error="$el.closest('button').outerHTML = '<div class=\'flex h-16 w-24 items-center justify-center rounded-lg border border-dashed border-amber-300 bg-amber-50 px-2 text-center text-[11px] text-amber-700\'>File tidak ditemukan</div>'">
+                                        </button>
+                                    @else
+                                        <div class="flex h-16 w-24 items-center justify-center rounded-lg border border-dashed border-amber-300 bg-amber-50 px-2 text-center text-[11px] text-amber-700">
+                                            File tidak ditemukan
+                                        </div>
+                                    @endif
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
 
                     {{-- Baris bawah: pelapor, kontainer, foto, edit --}}
                     <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-xs text-gray-500">
@@ -137,7 +206,7 @@
                             <span>{{ $report->photos_count }} foto</span>
                         @endif
 
-                        @if ($editAll || ($editGroupId && (int) $report->group_id === $editGroupId))
+                        @if ($editAll || ($editDivisionId && (int) $report->division_id === $editDivisionId))
                             <a href="{{ route('error-reports.edit', $report) }}"
                                class="ms-auto font-semibold text-brand-navy hover:text-brand-red transition">
                                 Edit
@@ -153,6 +222,55 @@
 
             <div class="pt-2">
                 {{ $reports->links() }}
+            </div>
+        </div>
+
+        {{-- Modal / Lightbox gambar ukuran penuh --}}
+        <div x-show="lightboxOpen"
+             x-transition.opacity
+             style="display: none;"
+             class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4"
+             @click.self="closeLightbox()">
+            <div class="relative max-w-4xl w-full flex flex-col items-center">
+                <div class="w-full flex items-center justify-between text-white mb-3 px-1">
+                    <div class="text-sm font-semibold truncate pr-4">
+                        <span x-text="lightboxTitle"></span>
+                        <span class="text-xs font-normal text-slate-300 ml-2"
+                              x-text="lightboxPhotos.length > 0 ? '(' + (lightboxIndex + 1) + ' / ' + lightboxPhotos.length + ')' : ''"></span>
+                    </div>
+                    <button type="button"
+                            @click="closeLightbox()"
+                            aria-label="Tutup gambar"
+                            class="rounded-lg bg-white/10 hover:bg-white/20 px-3 py-1.5 text-sm font-semibold text-white transition">
+                        Tutup &times;
+                    </button>
+                </div>
+
+                <div class="relative flex items-center justify-center w-full">
+                    <button type="button"
+                            x-show="lightboxPhotos.length > 1"
+                            @click="prevPhoto()"
+                            aria-label="Foto sebelumnya"
+                            class="absolute left-2 z-10 rounded-full bg-slate-900/70 hover:bg-slate-900 text-white p-2.5 transition">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                        </svg>
+                    </button>
+
+                    <img :src="lightboxPhotos[lightboxIndex]"
+                         alt="Foto ukuran penuh"
+                         class="max-h-[80vh] max-w-full rounded-xl object-contain shadow-2xl bg-slate-900">
+
+                    <button type="button"
+                            x-show="lightboxPhotos.length > 1"
+                            @click="nextPhoto()"
+                            aria-label="Foto berikutnya"
+                            class="absolute right-2 z-10 rounded-full bg-slate-900/70 hover:bg-slate-900 text-white p-2.5 transition">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </button>
+                </div>
             </div>
         </div>
     </div>

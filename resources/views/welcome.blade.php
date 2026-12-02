@@ -261,7 +261,7 @@
                             Langkah 1: Lapor
                         </h3>
                         <p class="text-sm text-slate-600 leading-relaxed">
-                            Staf gudang memasukkan nomor part, kelompok kerusakan, supplier, serta melampirkan foto bukti kesalahan langsung melalui smartphone.
+                            Staf gudang memasukkan nomor part, jenis kerusakan, supplier, serta melampirkan foto bukti kesalahan langsung melalui smartphone.
                         </p>
                     </div>
                     <div class="mt-6 pt-4 border-t border-slate-200/80 flex items-center text-xs font-semibold text-brand-sky">

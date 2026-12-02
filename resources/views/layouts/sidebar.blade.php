@@ -4,6 +4,7 @@
     $off  = 'border-transparent text-slate-300 hover:bg-brand-navy-light/50 hover:text-white';
 
     $isAdmin = auth()->user()->role === 'admin';
+    $isReceiving = auth()->user()->isReceiving();
 @endphp
 
 <div x-show="sidebarOpen"
@@ -17,10 +18,18 @@
     class="fixed inset-y-0 left-0 z-50 w-64 flex flex-col bg-brand-navy transition-transform duration-200 border-r border-brand-navy-light/30
            lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0">
 
-    <!-- Header Sidebar Mobile (hanya tombol tutup di HP, tanpa logo & teks portal karyawan) -->
-    <div class="flex items-center justify-between px-4 h-16 border-b border-brand-navy-light/40 bg-brand-navy-dark/40 lg:hidden">
-        <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Menu Navigasi</span>
-        <button @click="sidebarOpen = false" aria-label="Tutup menu" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition">
+    <!-- Header Sidebar Mobile (Nama & ID di atas + tombol tutup) -->
+    <div class="flex items-center justify-between gap-3 px-4 py-3.5 border-b border-brand-navy-light/40 bg-brand-navy-dark/40 lg:hidden">
+        <div class="flex items-center gap-3 min-w-0">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-sky text-sm font-bold text-brand-navy shadow-xs">
+                {{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
+            </span>
+            <div class="min-w-0">
+                <p class="truncate text-sm font-semibold text-white">{{ auth()->user()->name }}</p>
+                <p class="truncate text-xs text-slate-300">{{ $isAdmin ? 'Administrator' : auth()->user()->employee_id }}</p>
+            </div>
+        </div>
+        <button @click="sidebarOpen = false" aria-label="Tutup menu" class="shrink-0 p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition">
             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -53,12 +62,14 @@
             {{ $isAdmin ? 'Semua Laporan' : 'Daftar Laporan' }}
         </a>
 
-        <p class="px-4 pt-6 pb-2 text-[11px] font-bold uppercase tracking-wider text-brand-sky">Produksi</p>
+        @unless ($isReceiving)
+            <p class="px-4 pt-6 pb-2 text-[11px] font-bold uppercase tracking-wider text-brand-sky">Produksi</p>
 
-        <a href="{{ route('work-logs.index') }}"
-           class="{{ $base }} {{ request()->routeIs('work-logs.*') ? $on : $off }}">
-            {{ $isAdmin ? 'Semua Pekerjaan' : 'Pekerjaan' }}
-        </a>
+            <a href="{{ route('work-logs.index') }}"
+               class="{{ $base }} {{ request()->routeIs('work-logs.*') ? $on : $off }}">
+                {{ $isAdmin ? 'Semua Pekerjaan' : 'Pekerjaan' }}
+            </a>
+        @endunless
 
         @if ($isAdmin)
             <p class="px-4 pt-6 pb-2 text-[11px] font-bold uppercase tracking-wider text-brand-sky">Kelola</p>
@@ -73,11 +84,6 @@
                 Divisi
             </a>
 
-            <a href="{{ route('admin.groups.index') }}"
-               class="{{ $base }} {{ request()->routeIs('admin.groups.*') ? $on : $off }}">
-                Kelompok
-            </a>
-
             <a href="{{ route('admin.suppliers.index') }}"
                class="{{ $base }} {{ request()->routeIs('admin.suppliers.*') ? $on : $off }}">
                 Supplier
@@ -86,7 +92,7 @@
     </nav>
 
     <div class="border-t border-brand-navy-light/40 p-4 bg-brand-navy-dark/30">
-        <div class="flex items-center gap-3 mb-3">
+        <div class="hidden lg:flex items-center gap-3 mb-3">
             <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-sky text-sm font-bold text-brand-navy shadow-xs">
                 {{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
             </span>

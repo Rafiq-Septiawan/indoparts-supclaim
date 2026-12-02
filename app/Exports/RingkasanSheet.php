@@ -2,8 +2,8 @@
 
 namespace App\Exports;
 
+use App\Models\Division;
 use App\Models\ErrorReport;
-use App\Models\Group;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\FromArray;
@@ -23,18 +23,18 @@ class RingkasanSheet implements FromArray, WithTitle, ShouldAutoSize, WithStyles
     public function __construct(
         string $dari,
         string $sampai,
-        private ?int $groupId = null,
+        private ?int $divisionId = null,
     ) {
         $this->dari = Carbon::parse($dari)->toDateString();
         $this->sampai = Carbon::parse($sampai)->toDateString();
     }
 
-    // Filter yang sama dengan sheet Detail: rentang tanggal + (opsional) kelompok
+    // Filter yang sama dengan sheet Detail: rentang tanggal + (opsional) divisi
     private function baseQuery()
     {
         return ErrorReport::query()
             ->whereBetween('report_date', [$this->dari, $this->sampai])
-            ->when($this->groupId, fn ($q) => $q->where('group_id', $this->groupId));
+            ->when($this->divisionId, fn ($q) => $q->where('division_id', $this->divisionId));
     }
 
     public function title(): string
@@ -44,9 +44,9 @@ class RingkasanSheet implements FromArray, WithTitle, ShouldAutoSize, WithStyles
 
     public function array(): array
     {
-        $cakupan = $this->groupId
-            ? 'Kelompok ' . Group::find($this->groupId)?->name
-            : 'Semua kelompok';
+        $cakupan = $this->divisionId
+            ? 'Divisi ' . Division::find($this->divisionId)?->name
+            : 'Semua divisi';
 
         $rows = [
             ['REKAP LAPORAN KESALAHAN BARANG'],

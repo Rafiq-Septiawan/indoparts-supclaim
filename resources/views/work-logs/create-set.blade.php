@@ -39,7 +39,7 @@
                     Informasi Pekerja
                 </h3>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <p class="text-sm text-gray-500">Nama</p>
                         <p class="font-medium text-gray-800">{{ auth()->user()->name }}</p>
@@ -47,10 +47,6 @@
                     <div>
                         <p class="text-sm text-gray-500">Divisi</p>
                         <p class="font-medium text-gray-800">{{ $placement->division->name }}</p>
-                    </div>
-                    <div>
-                        <p class="text-sm text-gray-500">Kelompok</p>
-                        <p class="font-medium text-gray-800">{{ $placement->group->name }}</p>
                     </div>
                 </div>
             </div>

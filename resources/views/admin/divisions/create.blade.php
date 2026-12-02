@@ -18,13 +18,6 @@
                         <x-input-error :messages="$errors->get('name')" class="mt-2" />
                     </div>
 
-                    <label class="flex items-center gap-2 text-sm text-gray-700">
-                        <input type="checkbox" name="has_container_number" value="1"
-                               class="rounded border-gray-300"
-                               @checked(old('has_container_number'))>
-                        Form laporan divisi ini memakai nomor kontainer
-                    </label>
-
                     <div class="flex items-center gap-3">
                         <x-primary-button>Simpan</x-primary-button>
                         <a href="{{ route('admin.divisions.index') }}" class="text-sm text-gray-600 underline">Batal</a>

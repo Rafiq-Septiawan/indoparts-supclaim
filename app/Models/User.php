@@ -60,4 +60,17 @@ class User extends Authenticatable
     {
         return $this->hasOne(Placement::class)->active()->latest('start_date');
     }
+
+    public function isReceiving(): bool
+    {
+        if ($this->role === 'admin') {
+            return false;
+        }
+
+        $placement = $this->relationLoaded('activePlacement')
+            ? $this->activePlacement
+            : $this->activePlacement()->with('division')->first();
+
+        return (bool) $placement?->division?->isReceiving();
+    }
 }

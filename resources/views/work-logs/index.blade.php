@@ -50,6 +50,77 @@
     <div class="py-8">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
 
+            @if ($isAdmin)
+                @php
+                    $namaBulan = [
+                        1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+                        5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+                        9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+                    ];
+                    $hasActiveFilter = $filters['division_id'] || $filters['bulan'] || $filters['tahun'];
+                @endphp
+
+                <form method="GET"
+                      action="{{ route('work-logs.index') }}"
+                      class="bg-white border border-slate-200/80 shadow-xs rounded-xl p-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                        <div>
+                            <label for="division_id" class="block text-xs font-medium text-gray-600 mb-1">Divisi</label>
+                            <select name="division_id" id="division_id" class="w-full rounded-lg border-slate-300 text-sm">
+                                <option value="">Semua Divisi</option>
+                                @foreach ($divisions as $division)
+                                    <option value="{{ $division->id }}" @selected((int) $filters['division_id'] === $division->id)>
+                                        {{ $division->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="bulan" class="block text-xs font-medium text-gray-600 mb-1">Bulan</label>
+                            <select name="bulan" id="bulan" class="w-full rounded-lg border-slate-300 text-sm">
+                                <option value="">Semua Bulan</option>
+                                @foreach ($namaBulan as $num => $label)
+                                    <option value="{{ $num }}" @selected((int) $filters['bulan'] === $num)>
+                                        {{ $label }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="tahun" class="block text-xs font-medium text-gray-600 mb-1">Tahun</label>
+                            <select name="tahun" id="tahun" class="w-full rounded-lg border-slate-300 text-sm">
+                                <option value="">Semua Tahun</option>
+                                @foreach ($years as $year)
+                                    <option value="{{ $year }}" @selected((int) $filters['tahun'] === (int) $year)>
+                                        {{ $year }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button type="submit"
+                                    class="flex-1 px-4 py-2 bg-brand-navy hover:bg-brand-navy-light text-white text-sm font-semibold rounded-lg shadow-xs transition">
+                                Filter
+                            </button>
+                            @if ($hasActiveFilter)
+                                <a href="{{ route('work-logs.index') }}"
+                                   class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg transition">
+                                    Reset
+                                </a>
+                            @else
+                                <a href="{{ route('work-logs.index') }}"
+                                   class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-600 text-sm font-semibold rounded-lg transition">
+                                    Reset
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+                </form>
+            @endif
+
             @if (session('success'))
             
                 <div class="rounded-lg bg-green-100 border border-green-300 p-4 text-green-800">
@@ -88,7 +159,7 @@
 
                             <p class="text-xs text-gray-500 mt-0.5">
                                 Kode: <span class="font-medium text-gray-700">{{ $log->spk_code }}</span>
-                                &middot; {{ $log->group?->name }}
+                                &middot; {{ $log->division?->name }}
                             </p>
                         </div>
 

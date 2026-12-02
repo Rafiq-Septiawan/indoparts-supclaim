@@ -50,13 +50,17 @@ class SupplierController extends Controller
     public function update(Request $request, Supplier $supplier)
     {
         $data = $request->validate([
+            'type' => ['required', 'in:impor,lokal'],
             'name' => ['required', 'string', 'max:150',
                 Rule::unique('suppliers', 'name')
-                    ->where('type', $supplier->type)
+                    ->where('type', $request->type)
                     ->ignore($supplier->id)],
         ]);
 
-        $supplier->update(['name' => $data['name']]);
+        $supplier->update([
+            'type' => $data['type'],
+            'name' => $data['name'],
+        ]);
 
         return redirect()
             ->route('admin.suppliers.index')

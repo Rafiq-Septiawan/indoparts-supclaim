@@ -11,7 +11,6 @@ class WorkLog extends Model
     protected $fillable = [
         'user_id',
         'division_id',
-        'group_id',
         'type',
         'spk_code',
         'item_name',
@@ -38,11 +37,6 @@ class WorkLog extends Model
     public function division(): BelongsTo
     {
         return $this->belongsTo(Division::class);
-    }
-
-    public function group(): BelongsTo
-    {
-        return $this->belongsTo(Group::class);
     }
 
     public function segments(): HasMany

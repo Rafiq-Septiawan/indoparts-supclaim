@@ -6,7 +6,7 @@
     </x-slot>
 
     <div class="py-6">
-        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             @if (session('success'))
                 <div class="mb-4 p-3 rounded-lg bg-green-50 border border-green-200 text-green-800 text-sm">
                     {{ session('success') }}
@@ -20,12 +20,55 @@
                 </a>
             </div>
 
-            <div class="bg-white border border-slate-200/80 shadow-xs rounded-xl overflow-x-auto">
+            {{-- Tampilan Ponsel (Tanpa scroll samping, aksi di menu titik 3) --}}
+            <div class="md:hidden bg-white border border-slate-200/80 shadow-xs rounded-xl divide-y divide-slate-100">
+                @forelse ($divisions as $division)
+                    <div class="p-4 flex items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <p class="font-semibold text-slate-800 break-words">{{ $division->name }}</p>
+                            <div class="mt-1.5">
+                                @if ($division->is_active)
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        Aktif
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-brand-red border border-red-200">
+                                        Nonaktif
+                                    </span>
+                                @endif
+                            </div>
+                        </div>
+
+                        <x-mobile-action-menu :label="'Aksi untuk ' . $division->name">
+                            <a href="{{ route('admin.divisions.edit', $division) }}"
+                               class="block w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-brand-navy transition">
+                                Edit
+                            </a>
+
+                            <form method="POST" action="{{ route('admin.divisions.toggle', $division) }}"
+                                  onsubmit="return confirm('{{ $division->is_active ? 'Nonaktifkan' : 'Aktifkan' }} divisi {{ $division->name }}?')">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit"
+                                        class="block w-full px-3.5 py-2 text-left text-xs font-semibold transition {{ $division->is_active ? 'text-brand-red hover:bg-red-50' : 'text-emerald-700 hover:bg-emerald-50' }}">
+                                    {{ $division->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                </button>
+                            </form>
+                        </x-mobile-action-menu>
+                    </div>
+                @empty
+                    <div class="px-4 py-6 text-center text-sm text-slate-500">
+                        Belum ada divisi.
+                    </div>
+                @endforelse
+            </div>
+
+            {{-- Tampilan Tablet & Desktop --}}
+            <div class="hidden md:block bg-white border border-slate-200/80 shadow-xs rounded-xl overflow-x-auto">
                 <table class="min-w-full text-sm divide-y divide-slate-200">
                     <thead class="bg-slate-50 text-left text-slate-700 font-semibold">
                         <tr>
                             <th class="px-4 py-3">Nama Divisi</th>
-                            <th class="px-4 py-3">Nomor Kontainer</th>
                             <th class="px-4 py-3 text-center">Status</th>
                             <th class="px-4 py-3 text-center">Aksi</th>
                         </tr>
@@ -34,7 +77,6 @@
                         @forelse ($divisions as $division)
                             <tr class="hover:bg-slate-50/60 transition">
                                 <td class="px-4 py-3 font-medium text-slate-800">{{ $division->name }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ $division->has_container_number ? 'Ada' : 'Tidak ada' }}</td>
                                 <td class="px-4 py-3 text-center align-middle whitespace-nowrap">
                                     @if ($division->is_active)
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -67,7 +109,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="px-4 py-6 text-center text-slate-500">
+                                <td colspan="3" class="px-4 py-6 text-center text-slate-500">
                                     Belum ada divisi.
                                 </td>
                             </tr>

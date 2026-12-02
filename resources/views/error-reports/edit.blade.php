@@ -10,7 +10,7 @@
                 Edit Laporan
             </h2>
             <p class="text-sm text-gray-500 mt-1">
-                Pelapor, divisi asal, dan kelompok tidak dapat diubah.
+                Pelapor dan divisi tidak dapat diubah.
             </p>
         </div>
     </x-slot>
@@ -38,20 +38,15 @@
                     Data Laporan
                 </h3>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <p class="text-sm text-gray-500">Pelapor</p>
                         <p class="font-medium text-gray-800">{{ $report->user->name }}</p>
                     </div>
 
                     <div>
-                        <p class="text-sm text-gray-500">Divisi Asal</p>
+                        <p class="text-sm text-gray-500">Divisi</p>
                         <p class="font-medium text-gray-800">{{ $report->division->name }}</p>
-                    </div>
-
-                    <div>
-                        <p class="text-sm text-gray-500">Kelompok</p>
-                        <p class="font-medium text-gray-800">{{ $report->group->name }}</p>
                     </div>
                 </div>
             </div>
@@ -141,24 +136,22 @@
                             </select>
                         </div>
 
-                        {{-- Nomor kontainer: hanya jika kelompok laporan memakainya --}}
-                        @if ($report->group->division->has_container_number)
-                            <div>
-                                <label for="container_number"
-                                    class="block text-sm font-medium text-gray-700 mb-2">
-                                    Nomor Kontainer
-                                </label>
+                        {{-- Nomor kontainer (opsional) --}}
+                        <div>
+                            <label for="container_number"
+                                class="block text-sm font-medium text-gray-700 mb-2">
+                                Nomor Kontainer <span class="text-xs font-normal text-gray-400">(opsional)</span>
+                            </label>
 
-                                <input
-                                    type="text"
-                                    name="container_number"
-                                    id="container_number"
-                                    value="{{ old('container_number', $report->container_number) }}"
-                                    placeholder="Masukkan nomor kontainer"
-                                    class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky"
-                                >
-                            </div>
-                        @endif
+                            <input
+                                type="text"
+                                name="container_number"
+                                id="container_number"
+                                value="{{ old('container_number', $report->container_number) }}"
+                                placeholder="Masukkan nomor kontainer (jika ada)"
+                                class="w-full rounded-lg border-gray-300 focus:border-brand-sky focus:ring-brand-sky"
+                            >
+                        </div>
 
                         {{-- Jumlah --}}
                         <div>

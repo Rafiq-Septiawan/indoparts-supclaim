@@ -43,7 +43,7 @@
                         </select>
                         @if ($divisions->isEmpty())
                             <p class="mt-1 text-xs text-red-600">
-                                Belum ada divisi aktif yang punya kelompok aktif. Atur dulu di Kelola Divisi dan Kelola Kelompok.
+                                Belum ada divisi aktif. Atur dulu di Kelola Divisi.
                             </p>
                         @endif
                         <x-input-error :messages="$errors->get('division_id')" class="mt-2" />

@@ -11,7 +11,6 @@ class ErrorReport extends Model
     protected $fillable = [
         'user_id',
         'division_id',
-        'group_id',
         'supplier_id',
         'report_date',
         'container_number',
@@ -34,16 +33,10 @@ class ErrorReport extends Model
         return $this->belongsTo(User::class);
     }
 
-    // Divisi asal pelapor saat laporan dibuat
+    // Divisi pelapor saat laporan dibuat
     public function division(): BelongsTo
     {
         return $this->belongsTo(Division::class);
-    }
-
-    // Kelompok tempat melapor
-    public function group(): BelongsTo
-    {
-        return $this->belongsTo(Group::class);
     }
 
     public function supplier(): BelongsTo

@@ -6,13 +6,14 @@ use App\Models\Division;
 use App\Models\User;
 use App\Models\WorkLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class WorkLogController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $user = Auth::user();
 
@@ -22,15 +23,72 @@ class WorkLogController extends Controller
 
         $canStartPicking = false;
         $canStartSet = false;
+        $isAdmin = $user->role === 'admin';
+        $divisions = collect();
+        $years = [];
+        $filters = [
+            'division_id' => null,
+            'bulan' => null,
+            'tahun' => null,
+        ];
 
-        $query = WorkLog::with(['user', 'group', 'segments'])
+        $query = WorkLog::with(['user', 'division', 'segments'])
             ->orderByDesc('started_at')
             ->orderByDesc('id');
 
-        if ($user->role === 'admin') {
+        if ($isAdmin) {
             $title = 'Semua Pekerjaan';
+
+            // Langkah 6: Admin hanya melihat pekerjaan berstatus/bertipe 'set' (picking tidak ditampilkan)
+            $query->where('type', 'set');
+
+            // Langkah 5: Filter divisi & periode bulan/tahun dari query database
+            $divisions = Division::orderBy('name')->get();
+
+            $earliest = WorkLog::where('type', 'set')->min('started_at');
+            $currentYear = now()->year;
+            $minYear = $earliest ? Carbon::parse($earliest)->year : $currentYear;
+            $startYear = min($minYear, $currentYear - 2);
+            $years = range($currentYear, $startYear);
+
+            $divisionId = $request->filled('division_id') ? $request->integer('division_id') : null;
+            $bulan = $request->filled('bulan') ? $request->integer('bulan') : null;
+            $tahun = $request->filled('tahun') ? $request->integer('tahun') : null;
+
+            if ($bulan !== null && ($bulan < 1 || $bulan > 12)) {
+                $bulan = null;
+            }
+            if ($tahun !== null && ($tahun < 2000 || $tahun > 2100)) {
+                $tahun = null;
+            }
+
+            if ($divisionId) {
+                $query->where('division_id', $divisionId);
+            }
+
+            if ($bulan && $tahun) {
+                $start = Carbon::create($tahun, $bulan, 1)->startOfMonth();
+                $end = $start->copy()->endOfMonth();
+                $query->whereBetween('started_at', [$start, $end]);
+            } elseif ($tahun) {
+                $start = Carbon::create($tahun, 1, 1)->startOfYear();
+                $end = $start->copy()->endOfYear();
+                $query->whereBetween('started_at', [$start, $end]);
+            } elseif ($bulan) {
+                $query->whereMonth('started_at', $bulan);
+            }
+
+            $filters = [
+                'division_id' => $divisionId,
+                'bulan' => $bulan,
+                'tahun' => $tahun,
+            ];
         } else {
-            $placement = $user->activePlacement()->first();
+            $placement = $user->activePlacement()->with('division')->first();
+
+            if ($placement?->division?->isReceiving()) {
+                abort(403, 'Divisi Receiving hanya mengakses laporan kesalahan.');
+            }
 
             // Kode SPK yang pernah saya kerjakan (dipakai sebagai subquery)
             $myCodes = WorkLog::where('user_id', $user->id)->select('spk_code');
@@ -41,25 +99,34 @@ class WorkLogController extends Controller
                 && $placement->division
                 && $placement->division->can_do_picking;
 
-            // Set boleh dimulai semua user non-admin yang punya penempatan aktif
+            // Set boleh dimulai semua user non-admin yang punya penempatan aktif (kecuali Receiving - Langkah 7)
             $canStartSet = (bool) $placement;
 
             $query->where(function ($q) use ($myCodes, $placement, $isKapok) {
                 // Pekerjaan saya + pekerjaan user lain dengan kode SPK yang sama
                 $q->whereIn('spk_code', $myCodes);
 
-                // Kapok: ditambah semua pekerjaan kelompoknya
+                // Ketua Divisi/Kapok: ditambah semua pekerjaan divisinya
                 if ($isKapok) {
-                    $q->orWhere('group_id', $placement->group_id);
+                    $q->orWhere('division_id', $placement->division_id);
                 }
             });
 
-            $title = $isKapok ? 'Pekerjaan Kelompok' : 'Pekerjaan Saya';
+            $title = $isKapok ? 'Pekerjaan Divisi' : 'Pekerjaan Saya';
         }
 
-        $workLogs = $query->paginate(15);
+        $workLogs = $query->paginate(15)->withQueryString();
 
-        return view('work-logs.index', compact('workLogs', 'title', 'canStartPicking', 'canStartSet'));
+        return view('work-logs.index', compact(
+            'workLogs',
+            'title',
+            'canStartPicking',
+            'canStartSet',
+            'isAdmin',
+            'divisions',
+            'years',
+            'filters'
+        ));
     }
 
     public function createPicking()
@@ -253,6 +320,12 @@ class WorkLogController extends Controller
      */
     private function authorizeOwner(WorkLog $workLog): void
     {
+        $user = Auth::user();
+
+        if ($user instanceof User && $user->isReceiving()) {
+            abort(403, 'Divisi Receiving tidak mengikuti proses picking maupun set.');
+        }
+
         abort_unless(
             Auth::id() === $workLog->user_id,
             403,
@@ -287,7 +360,7 @@ class WorkLogController extends Controller
 
         $division = Division::find($placement->division_id);
 
-        if (!$division || !$division->can_do_picking) {
+        if (!$division || $division->isReceiving() || !$division->can_do_picking) {
             abort(403, 'Divisi Anda tidak melakukan picking.');
         }
 
@@ -295,8 +368,8 @@ class WorkLogController extends Controller
     }
 
     /**
-     * Penjaga akses Start Set: bukan admin dan punya penempatan aktif.
-     * Divisi apa pun boleh, tidak perlu can_do_picking.
+     * Penjaga akses Start Set: bukan admin, punya penempatan aktif,
+     * dan bukan divisi Receiving.
      */
     private function setPlacement()
     {
@@ -306,10 +379,14 @@ class WorkLogController extends Controller
             abort(403, 'Admin tidak dapat memulai pekerjaan.');
         }
 
-        $placement = $user->activePlacement()->first();
+        $placement = $user->activePlacement()->with('division')->first();
 
         if (!$placement) {
             abort(403, 'Anda belum memiliki penempatan aktif.');
+        }
+
+        if ($placement->division?->isReceiving()) {
+            abort(403, 'Divisi Receiving tidak mengikuti proses picking maupun set.');
         }
 
         return $placement;
@@ -353,7 +430,6 @@ class WorkLogController extends Controller
             $workLog = WorkLog::create([
                 'user_id' => Auth::id(),
                 'division_id' => $placement->division_id, // dari server
-                'group_id' => $placement->group_id,       // dari server
                 'type' => $type,
                 'spk_code' => $data['spk_code'],
                 'item_name' => $data['item_name'],

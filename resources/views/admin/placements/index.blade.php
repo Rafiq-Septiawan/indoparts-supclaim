@@ -74,7 +74,7 @@
                             Simpan Penempatan
                         </button>
                         <span class="text-xs text-gray-500">
-                            Kelompok otomatis mengikuti divisi. Penempatan lama diberi tanggal berakhir, tidak dihapus.
+                            Penempatan lama diberi tanggal berakhir, tidak dihapus.
                         </span>
                     </div>
                 </form>
@@ -84,7 +84,6 @@
                     <thead class="bg-gray-50 text-left text-gray-600">
                         <tr>
                             <th class="px-4 py-3">Divisi</th>
-                            <th class="px-4 py-3">Kelompok</th>
                             <th class="px-4 py-3">Jabatan</th>
                             <th class="px-4 py-3">Mulai</th>
                             <th class="px-4 py-3">Berakhir</th>
@@ -107,8 +106,7 @@
                             @endphp
                             <tr class="hover:bg-slate-50/60 transition">
                                 <td class="px-4 py-3 font-medium text-slate-800">{{ $p->division->name }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ $p->group?->name ?? '-' }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ ucfirst($p->position) }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ \App\Models\Placement::POSITIONS[$p->position] ?? ucfirst($p->position) }}</td>
                                 <td class="px-4 py-3 text-slate-600">{{ $p->start_date->format('d/m/Y') }}</td>
                                 <td class="px-4 py-3 text-slate-600">{{ $p->end_date?->format('d/m/Y') ?? '-' }}</td>
                                 <td class="px-4 py-3 text-center align-middle whitespace-nowrap">
@@ -119,7 +117,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-4 py-6 text-center text-gray-500">
+                                <td colspan="5" class="px-4 py-6 text-center text-gray-500">
                                     Belum ada penempatan.
                                 </td>
                             </tr>

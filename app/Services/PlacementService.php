@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Division;
-use App\Models\Group;
 use App\Models\Placement;
 use App\Models\User;
 use Carbon\Carbon;
@@ -13,12 +12,11 @@ use Illuminate\Validation\ValidationException;
 class PlacementService
 {
     /**
-     * Divisi yang boleh dipilih: aktif dan punya kelompok aktif.
+     * Divisi yang boleh dipilih: aktif.
      */
     public function availableDivisions()
     {
         return Division::where('is_active', true)
-            ->whereHas('groups', fn ($q) => $q->where('is_active', true))
             ->orderBy('name')
             ->get();
     }
@@ -38,21 +36,18 @@ class PlacementService
 
         $startDate = $startDate->copy()->startOfDay();
 
-        // Kelompok ditentukan dari divisi (satu divisi = satu kelompok)
-        $group = Group::where('division_id', $divisionId)
-            ->where('is_active', true)
-            ->first();
+        $division = Division::where('is_active', true)->find($divisionId);
 
-        if (! $group) {
+        if (! $division) {
             throw ValidationException::withMessages([
-                'division_id' => 'Divisi ini belum punya kelompok aktif.',
+                'division_id' => 'Divisi yang dipilih tidak ditemukan atau tidak aktif.',
             ]);
         }
 
-        // Aturan: satu kelompok hanya satu kapok aktif
+        // Aturan: satu divisi hanya satu Ketua Divisi/Kapok aktif
         if ($position === 'kapok') {
             $kapokLama = Placement::with('user')
-                ->where('group_id', $group->id)
+                ->where('division_id', $division->id)
                 ->where('position', 'kapok')
                 ->where('user_id', '!=', $user->id)
                 ->where(function ($q) use ($startDate) {
@@ -63,7 +58,7 @@ class PlacementService
 
             if ($kapokLama) {
                 throw ValidationException::withMessages([
-                    'position' => "Kelompok {$group->name} masih punya kapok aktif: {$kapokLama->user->name}. Ubah jabatan kapok lama lebih dulu.",
+                    'position' => "Divisi {$division->name} masih punya Ketua Divisi/Kapok aktif: {$kapokLama->user->name}. Ubah jabatan Ketua Divisi/Kapok lama lebih dulu.",
                 ]);
             }
         }
@@ -79,14 +74,13 @@ class PlacementService
         }
 
         // Dua langkah harus berhasil bersamaan, atau batal semua
-        return DB::transaction(function () use ($user, $divisionId, $group, $position, $startDate, $berjalan) {
+        return DB::transaction(function () use ($user, $divisionId, $position, $startDate, $berjalan) {
             if ($berjalan) {
                 $berjalan->update(['end_date' => $startDate->copy()->subDay()]);
             }
 
             return $user->placements()->create([
                 'division_id' => $divisionId,
-                'group_id'    => $group->id,
                 'position'    => $position,
                 'start_date'  => $startDate,
             ]);

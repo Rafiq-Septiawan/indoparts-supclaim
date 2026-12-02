@@ -15,7 +15,7 @@ class UserController extends Controller
 {
     public function index()
     {
-        $users = User::with(['activePlacement.division', 'activePlacement.group'])
+        $users = User::with(['activePlacement.division'])
             ->orderByRaw("role = 'admin' DESC")
             ->orderByRaw('LENGTH(employee_id)')
             ->orderBy('employee_id')

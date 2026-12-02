@@ -17,7 +17,7 @@ class PlacementController extends Controller
         abort_if($user->role === 'admin', 404);
 
         $placements = $user->placements()
-            ->with(['division', 'group'])
+            ->with(['division'])
             ->orderByDesc('start_date')
             ->get();
 
