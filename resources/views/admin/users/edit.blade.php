@@ -26,24 +26,6 @@
                         <x-input-error :messages="$errors->get('name')" class="mt-2" />
                     </div>
 
-                    <div>
-                        <x-input-label for="role" value="Role" />
-                        @if ($user->id === auth()->id())
-                            <input type="hidden" name="role" value="{{ $user->role }}">
-                            <p class="mt-1 text-sm text-gray-600">
-                                {{ ucfirst($user->role) }}
-                                <span class="text-gray-400">(role akun sendiri tidak bisa diubah)</span>
-                            </p>
-                        @else
-                            <select id="role" name="role"
-                                class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
-                                <option value="user" @selected(old('role', $user->role) === 'user')>User</option>
-                                <option value="admin" @selected(old('role', $user->role) === 'admin')>Admin</option>
-                            </select>
-                        @endif
-                        <x-input-error :messages="$errors->get('role')" class="mt-2" />
-                    </div>
-
                     <div class="flex items-center gap-3">
                         <x-primary-button>Simpan Perubahan</x-primary-button>
                         <a href="{{ route('admin.users.index') }}" class="text-sm text-gray-600 underline">Batal</a>

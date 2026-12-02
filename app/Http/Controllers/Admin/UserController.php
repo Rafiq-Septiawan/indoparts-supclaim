@@ -57,12 +57,7 @@ class UserController extends Controller
             'employee_id' => ['required', 'string', 'max:50',
                 Rule::unique('users', 'employee_id')->ignore($user->id)],
             'name'        => ['required', 'string', 'max:255'],
-            'role'        => ['required', 'in:admin,user'],
         ]);
-
-        if ($user->id === Auth::id()) {
-            $data['role'] = $user->role;
-        }
 
         $user->update($data);
 
