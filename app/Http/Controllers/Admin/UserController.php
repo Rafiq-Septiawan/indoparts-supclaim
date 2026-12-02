@@ -110,25 +110,4 @@ class UserController extends Controller
             ->route('admin.users.index')
             ->with('success', "User {$user->employee_id} berhasil {$status}.");
     }
-
-    public function resetPasswordForm(User $user)
-    {
-        return view('admin.users.reset-password', compact('user'));
-    }
-
-    public function resetPassword(Request $request, User $user)
-    {
-        $data = $request->validate([
-            'password' => ['required', 'string', 'min:3', 'max:100'],
-        ]);
-
-        $user->update([
-            'password' => $data['password'],
-        ]);
-
-        return redirect()
-            ->route('admin.users.index')
-            ->with('success', "Password {$user->employee_id} berhasil diganti. Sampaikan password baru ini kepada karyawan yang bersangkutan.");
-    }
-
 }
