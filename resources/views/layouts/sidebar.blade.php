@@ -97,11 +97,6 @@
         </div>
 
         <div class="flex gap-2">
-            <a href="{{ route('profile.edit') }}"
-               class="flex-1 rounded-md bg-brand-navy-light px-3 py-2 text-center text-xs font-semibold text-slate-200 hover:bg-white/10 hover:text-white transition">
-                Profil
-            </a>
-
             <form method="POST" action="{{ route('logout') }}" class="flex-1">
                 @csrf
                 <button type="submit"

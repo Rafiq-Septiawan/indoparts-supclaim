@@ -37,9 +37,9 @@
                             <span class="text-xs font-semibold text-slate-800 truncate max-w-[150px]">{{ auth()->user()->name }}</span>
                             <span class="text-[11px] text-slate-500">{{ auth()->user()->role === 'admin' ? 'Administrator' : auth()->user()->employee_id }}</span>
                         </div>
-                        <a href="{{ route('profile.edit') }}" class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-navy text-xs font-bold text-white hover:bg-brand-navy-light transition shadow-2xs" title="Profil">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-navy text-xs font-bold text-white shadow-2xs">
                             {{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
-                        </a>
+                        </span>
                     </div>
                 </header>
 

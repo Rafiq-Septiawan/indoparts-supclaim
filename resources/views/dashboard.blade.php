@@ -134,29 +134,6 @@
                             </a>
                         </div>
                     </div>
-                @else
-                    <!-- Kartu 3: Profil Saya (User) -->
-                    <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col justify-between hover:border-brand-sky/60 transition">
-                        <div>
-                            <div class="flex items-center justify-between mb-3">
-                                <span class="text-xs font-bold uppercase tracking-wider text-brand-sky bg-brand-sky-light px-2.5 py-1 rounded border border-brand-sky/30">
-                                    Akun Karyawan
-                                </span>
-                            </div>
-                            <h4 class="text-base font-bold text-brand-navy mb-1.5">
-                                Profil & Keamanan
-                            </h4>
-                            <p class="text-xs text-slate-600 leading-relaxed mb-4">
-                                Kelola informasi akun dan perbarui kata sandi akun internal Anda demi keamanan akses sistem.
-                            </p>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
-                            <a href="{{ route('profile.edit') }}" 
-                               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-brand-navy bg-brand-sky-light hover:bg-brand-sky/20 transition">
-                                <span>Pengaturan Profil</span>
-                            </a>
-                        </div>
-                    </div>
                 @endif
 
             </div>
