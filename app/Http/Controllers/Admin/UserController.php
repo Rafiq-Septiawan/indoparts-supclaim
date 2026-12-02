@@ -7,6 +7,9 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Auth;
+use App\Models\Placement;
+use App\Services\PlacementService;
+use Illuminate\Support\Facades\DB;
 
 class UserController extends Controller
 {
@@ -21,27 +24,39 @@ class UserController extends Controller
         return view('admin.users.index', compact('users'));
     }
 
-    public function create()
+       public function create(PlacementService $placements)
     {
-        return view('admin.users.create');
+        $divisions = $placements->availableDivisions();
+
+        return view('admin.users.create', compact('divisions'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, PlacementService $placements)
     {
         $data = $request->validate([
             'employee_id' => ['required', 'string', 'max:50', 'unique:users,employee_id'],
             'name'        => ['required', 'string', 'max:255'],
             'password'    => ['required', 'string', 'min:3', 'max:100'],
-            'role'        => ['required', 'in:admin,user'],
+            'division_id' => ['required', 'exists:divisions,id'],
+            'position'    => ['required', Rule::in(array_keys(Placement::POSITIONS))],
         ]);
 
-        User::create([
-            'employee_id'          => $data['employee_id'],
-            'name'                 => $data['name'],
-            'role'                 => $data['role'],
-            'password'             => $data['password'],
-            'is_active'            => true,
-        ]);
+        DB::transaction(function () use ($data, $placements) {
+            $user = User::create([
+                'employee_id' => $data['employee_id'],
+                'name'        => $data['name'],
+                'role'        => 'user',
+                'password'    => $data['password'],
+                'is_active'   => true,
+            ]);
+
+            $placements->assign(
+                $user,
+                (int) $data['division_id'],
+                $data['position'],
+                today()
+            );
+        });
 
         return redirect()
             ->route('admin.users.index')

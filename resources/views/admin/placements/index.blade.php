@@ -56,8 +56,9 @@
                         <label for="position" class="block text-sm text-gray-600 mb-1">Jabatan</label>
                         <select id="position" name="position" required
                                 class="w-full border-gray-300 rounded-md text-sm">
-                            <option value="user" @selected(old('position', 'user') === 'user')>User</option>
-                            <option value="kapok" @selected(old('position') === 'kapok')>Kapok</option>
+                            @foreach (\App\Models\Placement::POSITIONS as $value => $label)
+                                <option value="{{ $value }}" @selected(old('position', 'user') === $value)>{{ $label }}</option>
+                            @endforeach
                         </select>
                     </div>
 
