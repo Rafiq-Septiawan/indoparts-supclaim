@@ -26,8 +26,18 @@
                         <x-input-error :messages="$errors->get('name')" class="mt-2" />
                     </div>
 
+                    <div>
+                        <x-input-label for="password" value="Password Baru" />
+                        <x-text-input id="password" name="password" type="text"
+                            class="mt-1 block w-full" placeholder="Kosongkan jika tidak diganti" autocomplete="off" />
+                        <x-input-error :messages="$errors->get('password')" class="mt-2" />
+                        <p class="mt-1 text-xs text-gray-500">
+                            Kalau diisi, password lama langsung tidak berlaku. Sampaikan password baru kepada karyawan yang bersangkutan.
+                        </p>
+                    </div>
+
                     <div class="flex items-center gap-3">
-                        <x-primary-button>Simpan Perubahan</x-primary-button>
+                        <x-primary-button>Simpan</x-primary-button>
                         <a href="{{ route('admin.users.index') }}" class="text-sm text-gray-600 underline">Batal</a>
                     </div>
                 </form>

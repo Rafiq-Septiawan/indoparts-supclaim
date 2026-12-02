@@ -13,7 +13,9 @@ class UserController extends Controller
     public function index()
     {
         $users = User::with(['activePlacement.division', 'activePlacement.group'])
-            ->orderBy('name')
+            ->orderByRaw("role = 'admin' DESC")
+            ->orderByRaw('LENGTH(employee_id)')
+            ->orderBy('employee_id')
             ->paginate(15);
 
         return view('admin.users.index', compact('users'));
@@ -57,13 +59,25 @@ class UserController extends Controller
             'employee_id' => ['required', 'string', 'max:50',
                 Rule::unique('users', 'employee_id')->ignore($user->id)],
             'name'        => ['required', 'string', 'max:255'],
+            'password'    => ['nullable', 'string', 'min:3', 'max:100'],
         ]);
+
+        // Password kosong = tidak diganti
+        $passwordDiganti = $request->filled('password');
+        if (! $passwordDiganti) {
+            unset($data['password']);
+        }
 
         $user->update($data);
 
+        $pesan = 'Data user berhasil diperbarui.';
+        if ($passwordDiganti) {
+            $pesan .= ' Password baru sudah berlaku, sampaikan kepada karyawan yang bersangkutan.';
+        }
+
         return redirect()
             ->route('admin.users.index')
-            ->with('success', 'Data user berhasil diperbarui.');
+            ->with('success', $pesan);
     }
 
     public function toggle(User $user)
