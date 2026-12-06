@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -21,6 +22,7 @@ class WorkLog extends Model
         'item_name',
         'quantity',
         'work_filter',
+        'joined_from_id',
         'status',
         'started_at',
         'finished_at',
@@ -48,5 +50,25 @@ class WorkLog extends Model
     public function segments(): HasMany
     {
         return $this->hasMany(WorkLogSegment::class);
+    }
+
+    public function joinedFrom(): BelongsTo
+    {
+        return $this->belongsTo(WorkLog::class, 'joined_from_id');
+    }
+
+    public function joiners(): HasMany
+    {
+        return $this->hasMany(WorkLog::class, 'joined_from_id');
+    }
+
+    public function scopeRoots(Builder $query): Builder
+    {
+        return $query->whereNull('joined_from_id');
+    }
+
+    public function rootId(): int
+    {
+        return (int) ($this->joined_from_id ?? $this->id);
     }
 }
