@@ -87,9 +87,16 @@
             <p class="px-4 pt-6 pb-2 text-[11px] font-bold uppercase tracking-wider text-brand-sky">Produksi</p>
 
             <a href="{{ route('work-logs.index') }}"
-               class="{{ $base }} {{ request()->routeIs('work-logs.*') ? $on : $off }}">
+               class="{{ $base }} {{ request()->routeIs('work-logs.index', 'work-logs.picking.*', 'work-logs.set.*') ? $on : $off }}">
                 {{ $isAdmin ? 'Semua Pekerjaan' : 'Pekerjaan' }}
             </a>
+
+            @unless ($isAdmin)
+                <a href="{{ route('work-logs.mine') }}"
+                   class="{{ $base }} {{ request()->routeIs('work-logs.mine') ? $on : $off }}">
+                    Pekerjaan Saya
+                </a>
+            @endunless
         @endunless
 
         @if ($isAdmin)

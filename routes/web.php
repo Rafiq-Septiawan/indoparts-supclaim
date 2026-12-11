@@ -49,6 +49,8 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::get('/', 'index')
                 ->name('index');
+            Route::get('/mine', 'mine')
+                ->name('mine');
             Route::get('/picking/create', 'createPicking')
                 ->name('picking.create');
             Route::post('/picking', 'storePicking')
@@ -63,6 +65,10 @@ Route::middleware('auth')->group(function () {
                 ->name('resume');
             Route::patch('/{workLog}/confirm', 'confirm')
                 ->name('confirm');
+            Route::post('/{workLog}/join', 'join')
+                ->name('join');
+            Route::delete('/{workLog}/leave', 'leave')
+                ->name('leave');
         });
 });
 

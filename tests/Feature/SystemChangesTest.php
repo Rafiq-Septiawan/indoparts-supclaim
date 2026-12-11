@@ -125,37 +125,43 @@ class SystemChangesTest extends TestCase
             ->assertDontSee('Nomor Kontainer');
     }
 
-    public function test_admin_all_work_logs_shows_only_set_and_supports_filters(): void
+    public function test_admin_and_kapok_all_work_logs_show_done_picking_and_set_with_production_filters(): void
     {
         $admin = $this->makeAdmin();
         $div1 = Division::create(['name' => 'Produksi 1', 'can_do_picking' => true, 'is_active' => true]);
-        $div2 = Division::create(['name' => 'Produksi 2', 'can_do_picking' => false, 'is_active' => true]);
+        $div2 = Division::create(['name' => 'Produksi 2', 'can_do_picking' => true, 'is_active' => true]);
+        Division::create(['name' => 'Receiving', 'can_do_picking' => false, 'is_active' => true]);
 
+        $kapok1 = $this->makeUserInDivision($div1, 'kapok', '40000');
         $u1 = $this->makeUserInDivision($div1, 'user', '40001');
         $u2 = $this->makeUserInDivision($div2, 'user', '40002');
 
+        // Picking yang masih berjalan tidak tampil di admin/kapok
         WorkLog::create([
             'user_id' => $u1->id,
             'division_id' => $div1->id,
             'type' => 'picking',
-            'spk_code' => 'SPK-PICK-ONLY',
-            'item_name' => 'Item Picking Only',
+            'spk_code' => 'SPK-PICK-RUN',
+            'item_name' => 'Item Picking Running',
             'quantity' => 10,
             'status' => 'running',
             'started_at' => '2026-11-10 09:00:00',
         ]);
 
+        // Picking yang sudah selesai tampil di admin/kapok
         WorkLog::create([
             'user_id' => $u1->id,
             'division_id' => $div1->id,
-            'type' => 'set',
-            'spk_code' => 'SPK-SET-NOV',
-            'item_name' => 'Item Set Div 1 Nov',
+            'type' => 'picking',
+            'spk_code' => 'SPK-PICK-DONE',
+            'item_name' => 'Item Picking Div 1 Nov',
             'quantity' => 20,
-            'status' => 'running',
+            'status' => 'done',
             'started_at' => '2026-11-15 09:00:00',
+            'finished_at' => '2026-11-15 10:00:00',
         ]);
 
+        // Set yang sudah selesai tampil di admin/kapok
         WorkLog::create([
             'user_id' => $u2->id,
             'division_id' => $div2->id,
@@ -168,26 +174,37 @@ class SystemChangesTest extends TestCase
             'finished_at' => '2026-12-01 11:00:00',
         ]);
 
-        // Tanpa filter: hanya 2 pekerjaan Set (Picking tidak tampil)
+        // Tanpa filter: 2 pekerjaan selesai (Picking + Set), Picking running tidak tampil, filter divisi hanya Produksi 1 & 2
         $all = $this->actingAs($admin)->get('/work-logs');
         $all->assertOk();
         $all->assertSee('2 pekerjaan');
-        $all->assertSee('Item Set Div 1 Nov');
+        $all->assertSee('Item Picking Div 1 Nov');
         $all->assertSee('Item Set Div 2 Dec');
-        $all->assertDontSee('Item Picking Only');
+        $all->assertDontSee('Item Picking Running');
+        $all->assertSee('Produksi 1');
+        $all->assertSee('Produksi 2');
+        $all->assertDontSee('Receiving');
+
+        // Kapok juga melihat pekerjaan selesai & filter divisi Produksi 1 / 2
+        $kapokView = $this->actingAs($kapok1)->get('/work-logs');
+        $kapokView->assertOk();
+        $kapokView->assertSee('2 pekerjaan');
+        $kapokView->assertSee('Item Picking Div 1 Nov');
+        $kapokView->assertSee('Item Set Div 2 Dec');
+        $kapokView->assertDontSee('Item Picking Running');
 
         // Filter divisi Produksi 2
         $byDiv = $this->actingAs($admin)->get('/work-logs?division_id=' . $div2->id);
         $byDiv->assertOk();
         $byDiv->assertSee('1 pekerjaan');
         $byDiv->assertSee('Item Set Div 2 Dec');
-        $byDiv->assertDontSee('Item Set Div 1 Nov');
+        $byDiv->assertDontSee('Item Picking Div 1 Nov');
 
         // Filter bulan November 2026
-        $byMonth = $this->actingAs($admin)->get('/work-logs?bulan=11&tahun=2026');
+        $byMonth = $this->actingAs($kapok1)->get('/work-logs?bulan=11&tahun=2026');
         $byMonth->assertOk();
         $byMonth->assertSee('1 pekerjaan');
-        $byMonth->assertSee('Item Set Div 1 Nov');
+        $byMonth->assertSee('Item Picking Div 1 Nov');
         $byMonth->assertDontSee('Item Set Div 2 Dec');
 
         // Kombinasi divisi Produksi 2 + bulan November 2026 -> 0 hasil

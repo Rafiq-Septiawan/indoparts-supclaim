@@ -53,7 +53,7 @@
 
                 @isset($header)
                     <div class="bg-white border-b border-slate-200 shadow-xs">
-                        <div class="max-w-7xl mx-auto py-4 sm:py-5 px-4 sm:px-6 lg:px-8">
+                        <div class="w-full py-4 sm:py-5 px-4 sm:px-6 lg:px-8">
                             {{ $header }}
                         </div>
                     </div>

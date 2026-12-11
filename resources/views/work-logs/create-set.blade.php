@@ -10,8 +10,8 @@
         </div>
     </x-slot>
 
-    <div class="py-8">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="py-6 sm:py-8">
+        <div class="w-full px-4 sm:px-6 lg:px-8">
 
             @if (session('error'))
                 <div class="mb-6 rounded-lg bg-red-100 border border-red-300 p-4 text-red-800">

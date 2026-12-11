@@ -47,10 +47,10 @@
         </div>
     </x-slot>
 
-    <div class="py-8">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
+    <div class="py-6 sm:py-8">
+        <div class="w-full px-4 sm:px-6 lg:px-8 space-y-4">
 
-            @if ($isAdmin)
+            @if ($showFilters)
                 @php
                     $namaBulan = [
                         1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
@@ -163,113 +163,255 @@
             @endif
 
             @forelse ($workLogs as $log)
-             @php
+                @php
+                    $isSet = $log->type === 'set';
+                    $participants = $isSet
+                        ? collect([$log])->merge($log->joiners)
+                        : collect([$log]);
+                    $myLog = $participants->firstWhere('user_id', auth()->id());
+
+                    $overallStatus = $log->status;
+                    if ($isSet && $log->status !== 'done') {
+                        $overallStatus = $participants->contains('status', 'running') ? 'running' : 'on_hold';
+                    }
+
+                    $workedByDivisions = $isSet
+                        ? ($participants->pluck('division.name')->filter()->unique()->join(', ') ?: $log->division?->name)
+                        : $log->division?->name;
+
                     $closedSeconds = $log->segments
                         ->whereNotNull('ended_at')
                         ->sum(fn ($s) => $s->ended_at->timestamp - $s->started_at->timestamp);
 
                     $openSince = $log->segments->whereNull('ended_at')->first()?->started_at->timestamp;
                 @endphp
-                <div class="bg-white border border-slate-200/80 shadow-xs rounded-xl p-4">
+                <div class="bg-white border border-slate-200/80 shadow-xs rounded-xl p-4 sm:p-5 hover:border-slate-300/80 transition">
 
-                    {{-- Baris atas: nama item dan jumlah --}}
-                    <div class="flex items-start justify-between gap-3">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2">
-                                <p class="font-semibold text-gray-800 truncate">
+                    {{-- Baris atas: nama item, detail divisi, dan jumlah --}}
+                    <div class="flex items-start justify-between gap-4">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <p class="text-base font-bold text-slate-800 truncate">
                                     {{ $log->item_name }}
                                 </p>
 
-                                <span class="shrink-0 rounded px-1.5 py-0.5 text-xs font-medium {{ $typeColors[$log->type] ?? 'bg-gray-100 text-gray-700' }}">
+                                <span class="shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold {{ $typeColors[$log->type] ?? 'bg-gray-100 text-gray-700' }}">
                                     {{ $typeLabels[$log->type] ?? $log->type }}
                                 </span>
                             </div>
 
-                            <p class="text-xs text-gray-500 mt-0.5">
-                                Kode: <span class="font-medium text-gray-700">{{ $log->spk_code }}</span>
-                                &middot; {{ $log->division?->name }}
+                            <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                                <span>Kode: <span class="font-semibold text-slate-700">{{ $log->spk_code }}</span></span>
                                 @if ($log->work_filter)
-                                    &middot; <span class="font-medium text-brand-navy">{{ $log->work_filter }}</span>
+                                    <span class="text-slate-300">&bull;</span>
+                                    <span>Pekerjaan: <span class="font-semibold text-brand-navy">{{ $log->work_filter }}</span></span>
                                 @endif
-                            </p>
+                                @if ($workedByDivisions)
+                                    <span class="text-slate-300">&bull;</span>
+                                    <span>Dikerjakan oleh: <span class="font-semibold text-slate-700">{{ $workedByDivisions }}</span></span>
+                                @endif
+                            </div>
                         </div>
 
-                        <div class="shrink-0 text-right">
-                            <p class="text-lg font-semibold text-gray-800 leading-none">
+                        <div class="shrink-0 text-right pl-2">
+                            <p class="text-xl font-bold text-slate-800 leading-none tabular-nums">
                                 {{ $log->quantity }}
                             </p>
-                            <p class="text-xs text-gray-500 mt-1">pcs</p>
+                            <p class="text-xs text-slate-500 mt-1">pcs</p>
                         </div>
                     </div>
 
-                    {{-- Baris bawah: pekerja, status, waktu --}}
-                    <div
-                        class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-xs text-gray-500"
-                        x-data="{
-                            base: {{ $closedSeconds }},
-                            since: {{ $openSince ?? 'null' }},
-                            offset: {{ now()->timestamp }} * 1000 - Date.now(),
-                            tick: Date.now(),
-                            get seconds() {
-                                if (!this.since) return this.base;
-                                const nowSec = Math.floor((this.tick + this.offset) / 1000);
-                                return this.base + Math.max(0, nowSec - this.since);
-                            },
-                            get label() {
-                                const s = this.seconds;
-                                return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60]
-                                    .map(n => String(n).padStart(2, '0'))
-                                    .join(':');
-                            }
-                        }"
-                        x-init="if (since) setInterval(() => tick = Date.now(), 1000)">
-                        <span>Pekerja: <span class="font-medium text-gray-700">{{ $log->user->name }}</span></span>
+                    @if ($isSet)
+                        {{-- Ringkasan waktu & status set --}}
+                        <div class="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-500">
+                            <span>Mulai: <span class="font-medium text-slate-700">{{ $log->started_at->format('d/m/Y H:i') }}</span></span>
 
-                        <span>Mulai: <span class="font-medium text-gray-700">{{ $log->started_at->format('d/m/Y H:i') }}</span></span>
-                        <span>Waktu kerja: <span class="font-semibold text-gray-800 tabular-nums" x-text="label">00:00:00</span></span>
-
-                        @if ($log->finished_at)
-                            <span>Selesai: <span class="font-medium text-gray-700">{{ $log->finished_at->format('d/m/Y H:i') }}</span></span>
-                        @endif
-
-                        <span class="ms-auto rounded px-1.5 py-0.5 font-medium {{ $statusColors[$log->status] ?? 'bg-gray-100 text-gray-700' }}">
-                            {{ $statusLabels[$log->status] ?? $log->status }}
-                        </span>
-                    </div>
-                    
-                    {{-- Tombol aksi: hanya pemilik, hanya jika belum selesai --}}
-                    @if ($log->user_id === auth()->id() && $log->status !== 'done')
-                        <div class="mt-3 flex flex-col sm:flex-row gap-2 border-t pt-3">
-                            @if ($log->status === 'running')
-                                <form action="{{ route('work-logs.hold', $log) }}" method="POST" class="w-full sm:w-auto">
-                                    @csrf
-                                    @method('PATCH')
-                                    <button type="submit"
-                                        class="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold rounded-lg shadow-xs transition">
-                                        Hold
-                                    </button>
-                                </form>
-                            @else
-                                <form action="{{ route('work-logs.resume', $log) }}" method="POST" class="w-full sm:w-auto">
-                                    @csrf
-                                    @method('PATCH')
-                                    <button type="submit"
-                                        class="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 bg-brand-sky hover:bg-brand-sky-dark text-white text-sm font-bold rounded-lg shadow-xs transition">
-                                        Lanjutkan
-                                    </button>
-                                </form>
+                            @if ($log->finished_at)
+                                <span>Selesai: <span class="font-medium text-slate-700">{{ $log->finished_at->format('d/m/Y H:i') }}</span></span>
                             @endif
 
-                            <form action="{{ route('work-logs.confirm', $log) }}" method="POST"
-                                onsubmit="return confirm('Konfirmasi pekerjaan ini selesai?')" class="w-full sm:w-auto">
-                                @csrf
-                                @method('PATCH')
-                                <button type="submit"
-                                    class="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-lg shadow-xs transition">
-                                    Konfirmasi
-                                </button>
-                            </form>
+                            <span>Pekerja: <span class="font-medium text-slate-700">{{ $participants->count() }} orang</span></span>
+
+                            <span class="ms-auto rounded-md px-2 py-0.5 text-xs font-semibold {{ $statusColors[$overallStatus] ?? 'bg-gray-100 text-gray-700' }}">
+                                {{ $statusLabels[$overallStatus] ?? $overallStatus }}
+                            </span>
                         </div>
+
+                        {{-- Daftar pekerja yang tergabung dalam set ini --}}
+                        <div class="mt-3 space-y-2">
+                            @foreach ($participants as $participant)
+                                @php
+                                    $pClosedSeconds = $participant->segments
+                                        ->whereNotNull('ended_at')
+                                        ->sum(fn ($s) => $s->ended_at->timestamp - $s->started_at->timestamp);
+
+                                    $pOpenSince = $participant->segments->whereNull('ended_at')->first()?->started_at->timestamp;
+                                @endphp
+                                <div
+                                    class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-lg bg-slate-50 border border-slate-100 px-3.5 py-2.5 text-xs text-slate-600"
+                                    x-data="{
+                                        base: {{ $pClosedSeconds }},
+                                        since: {{ $pOpenSince ?? 'null' }},
+                                        offset: {{ now()->timestamp }} * 1000 - Date.now(),
+                                        tick: Date.now(),
+                                        get seconds() {
+                                            if (!this.since) return this.base;
+                                            const nowSec = Math.floor((this.tick + this.offset) / 1000);
+                                            return this.base + Math.max(0, nowSec - this.since);
+                                        },
+                                        get label() {
+                                            const s = this.seconds;
+                                            return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60]
+                                                .map(n => String(n).padStart(2, '0'))
+                                                .join(':');
+                                        }
+                                    }"
+                                    x-init="if (since) setInterval(() => tick = Date.now(), 1000)">
+                                    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                                        <span class="font-semibold text-slate-800">{{ $participant->user->name }}</span>
+                                        <span class="text-slate-300">&bull;</span>
+                                        <span>ID: <span class="font-medium text-slate-700">{{ $participant->user->employee_id }}</span></span>
+                                        <span class="text-slate-300">&bull;</span>
+                                        <span class="font-medium text-slate-600">{{ $participant->division?->name }}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="font-bold text-slate-800 tabular-nums" x-text="label">00:00:00</span>
+                                        <span class="rounded-md px-2 py-0.5 font-semibold {{ $statusColors[$participant->status] ?? 'bg-gray-100 text-gray-700' }}">
+                                            {{ $statusLabels[$participant->status] ?? $participant->status }}
+                                        </span>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        {{-- Tombol aksi set --}}
+                        @if (!$isAdmin && $overallStatus !== 'done')
+                            @if ($myLog && $myLog->status !== 'done')
+                                <div class="mt-3.5 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-3">
+                                    @if ($myLog->status === 'running')
+                                        <form action="{{ route('work-logs.hold', $myLog) }}" method="POST">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit"
+                                                class="inline-flex items-center justify-center px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold rounded-lg shadow-xs transition">
+                                                Hold
+                                            </button>
+                                        </form>
+                                    @else
+                                        <form action="{{ route('work-logs.resume', $myLog) }}" method="POST">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit"
+                                                class="inline-flex items-center justify-center px-4 py-2 bg-brand-sky hover:bg-brand-sky-dark text-white text-xs sm:text-sm font-bold rounded-lg shadow-xs transition">
+                                                Lanjutkan
+                                            </button>
+                                        </form>
+                                    @endif
+
+                                    <form action="{{ route('work-logs.confirm', $myLog) }}" method="POST"
+                                        onsubmit="return confirm('Konfirmasi set ini selesai untuk semua pekerja yang tergabung?')">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit"
+                                            class="inline-flex items-center justify-center px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-lg shadow-xs transition">
+                                            Konfirmasi
+                                        </button>
+                                    </form>
+
+                                    <form action="{{ route('work-logs.leave', $myLog) }}" method="POST"
+                                        onsubmit="return confirm('Keluar dari pekerjaan set ini?')" class="ms-auto">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                            class="inline-flex items-center justify-center px-4 py-2 bg-brand-red hover:bg-brand-red-dark text-white text-xs sm:text-sm font-bold rounded-lg shadow-xs transition">
+                                            Delete
+                                        </button>
+                                    </form>
+                                </div>
+                            @elseif (!$myLog && $canStartSet)
+                                <div class="mt-3.5 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-3">
+                                    <form action="{{ route('work-logs.join', $log) }}" method="POST">
+                                        @csrf
+                                        <button type="submit"
+                                            class="inline-flex items-center justify-center px-4 py-2 bg-brand-navy hover:bg-brand-navy-light text-white text-xs sm:text-sm font-bold rounded-lg shadow-xs transition">
+                                            New
+                                        </button>
+                                    </form>
+                                </div>
+                            @endif
+                        @endif
+                    @else
+                        {{-- Baris bawah minimalis: pekerja tunggal, waktu, status (Picking) --}}
+                        <div
+                            class="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-500"
+                            x-data="{
+                                base: {{ $closedSeconds }},
+                                since: {{ $openSince ?? 'null' }},
+                                offset: {{ now()->timestamp }} * 1000 - Date.now(),
+                                tick: Date.now(),
+                                get seconds() {
+                                    if (!this.since) return this.base;
+                                    const nowSec = Math.floor((this.tick + this.offset) / 1000);
+                                    return this.base + Math.max(0, nowSec - this.since);
+                                },
+                                get label() {
+                                    const s = this.seconds;
+                                    return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60]
+                                        .map(n => String(n).padStart(2, '0'))
+                                        .join(':');
+                                }
+                            }"
+                            x-init="if (since) setInterval(() => tick = Date.now(), 1000)">
+                            <span>Pekerja: <span class="font-semibold text-slate-800">{{ $log->user->name }}</span> <span class="text-slate-400">({{ $log->user->employee_id }})</span></span>
+
+                            <span>Mulai: <span class="font-medium text-slate-700">{{ $log->started_at->format('d/m/Y H:i') }}</span></span>
+
+                            @if ($log->finished_at)
+                                <span>Selesai: <span class="font-medium text-slate-700">{{ $log->finished_at->format('d/m/Y H:i') }}</span></span>
+                            @endif
+
+                            <div class="ms-auto flex items-center gap-2.5">
+                                <span class="font-bold text-slate-800 tabular-nums" x-text="label">00:00:00</span>
+                                <span class="rounded-md px-2 py-0.5 font-semibold {{ $statusColors[$log->status] ?? 'bg-gray-100 text-gray-700' }}">
+                                    {{ $statusLabels[$log->status] ?? $log->status }}
+                                </span>
+                            </div>
+                        </div>
+
+                        {{-- Tombol aksi picking: hanya pemilik tunggal, tanpa tombol New --}}
+                        @if (!$isAdmin && $log->user_id === auth()->id() && $log->status !== 'done')
+                            <div class="mt-3.5 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-3">
+                                @if ($log->status === 'running')
+                                    <form action="{{ route('work-logs.hold', $log) }}" method="POST">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit"
+                                            class="inline-flex items-center justify-center px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold rounded-lg shadow-xs transition">
+                                            Hold
+                                        </button>
+                                    </form>
+                                @else
+                                    <form action="{{ route('work-logs.resume', $log) }}" method="POST">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit"
+                                            class="inline-flex items-center justify-center px-4 py-2 bg-brand-sky hover:bg-brand-sky-dark text-white text-xs sm:text-sm font-bold rounded-lg shadow-xs transition">
+                                            Lanjutkan
+                                        </button>
+                                    </form>
+                                @endif
+
+                                <form action="{{ route('work-logs.confirm', $log) }}" method="POST"
+                                    onsubmit="return confirm('Konfirmasi pekerjaan ini selesai?')">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit"
+                                        class="inline-flex items-center justify-center px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-lg shadow-xs transition">
+                                        Konfirmasi
+                                    </button>
+                                </form>
+                            </div>
+                        @endif
                     @endif
                 </div>
             @empty

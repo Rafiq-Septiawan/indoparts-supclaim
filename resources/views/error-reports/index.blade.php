@@ -47,7 +47,7 @@
          @keydown.escape.window="closeLightbox()"
          @keydown.left.window="if (lightboxOpen) prevPhoto()"
          @keydown.right.window="if (lightboxOpen) nextPhoto()">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
+        <div class="w-full px-4 sm:px-6 lg:px-8 space-y-4">
                         @if ($canExport)
                 <form method="GET"
                       action="{{ route('error-reports.export') }}"
