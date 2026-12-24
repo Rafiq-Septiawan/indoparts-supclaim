@@ -11,12 +11,19 @@ class Placement extends Model
     protected $fillable = [
         'user_id',
         'division_id',
-        'group_id',
         'position',
         'start_date',
         'end_date',
     ];
 
+    public const POSITIONS = [
+        'user'       => 'User',
+        'kapok'      => 'Ketua Divisi/Kapok',
+        'supervisor' => 'Supervisor',
+    ];
+
+    public const LEAD_POSITIONS = ['kapok', 'supervisor'];
+    
     protected function casts(): array
     {
         return [
@@ -35,12 +42,7 @@ class Placement extends Model
         return $this->belongsTo(Division::class);
     }
 
-    public function group(): BelongsTo
-    {
-        return $this->belongsTo(Group::class);
-    }
-
-        public function scopeActive(Builder $query, $date = null): Builder
+    public function scopeActive(Builder $query, $date = null): Builder
     {
         $date = $date ?? today();
 

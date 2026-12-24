@@ -14,6 +14,20 @@ export default {
             fontFamily: {
                 sans: ['Figtree', ...defaultTheme.fontFamily.sans],
             },
+            colors: {
+                brand: {
+                    navy: '#1F2A5C',
+                    'navy-dark': '#141C3E',
+                    'navy-light': '#2A3875',
+                    sky: '#29A8E0',
+                    'sky-light': '#EBF7FD',
+                    'sky-dark': '#1C88B8',
+                    red: '#E3262E',
+                    'red-dark': '#C51C23',
+                    'red-light': '#FDE8E9',
+                    gray: '#F5F7FB',
+                },
+            },
         },
     },
 

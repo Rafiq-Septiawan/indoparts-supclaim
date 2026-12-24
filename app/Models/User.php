@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -23,11 +22,9 @@ class User extends Authenticatable
     protected $fillable = [
         'employee_id',
         'name',
-        'email',
         'password',
         'role',
         'is_active',
-        'must_change_password',
     ];
 
     /**
@@ -48,10 +45,8 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
-            'must_change_password' => 'boolean',
         ];
     }
 
@@ -64,5 +59,76 @@ class User extends Authenticatable
     public function activePlacement(): HasOne
     {
         return $this->hasOne(Placement::class)->active()->latest('start_date');
+    }
+
+    public function isControlAccount(): bool
+    {
+        return in_array($this->role, ['produksi', 'receiving'], true);
+    }
+
+    public function isProduksiControl(): bool
+    {
+        return $this->role === 'produksi';
+    }
+
+    public function isReceivingControl(): bool
+    {
+        return $this->role === 'receiving';
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function controlledDivisionNames(): array
+    {
+        return match ($this->role) {
+            'produksi' => ['PRODUKSI 1', 'PRODUKSI 2'],
+            'receiving' => ['RECEIVING'],
+            default => [],
+        };
+    }
+
+    public function isReceiving(): bool
+    {
+        if ($this->role === 'admin' || $this->isControlAccount()) {
+            return false;
+        }
+
+        $placement = $this->relationLoaded('activePlacement')
+            ? $this->activePlacement
+            : $this->activePlacement()->with('division')->first();
+
+        return (bool) $placement?->division?->isReceiving();
+    }
+
+    public function isKapok(): bool
+    {
+        if ($this->role === 'admin' || $this->isControlAccount()) {
+            return false;
+        }
+
+        $placement = $this->relationLoaded('activePlacement')
+            ? $this->activePlacement
+            : $this->activePlacement()->first();
+
+        return in_array($placement?->position, Placement::LEAD_POSITIONS, true);
+    }
+
+    public function hasDashboard(): bool
+    {
+        return $this->role === 'admin' || $this->isKapok();
+    }
+
+    public function homeRouteName(): string
+    {
+        if ($this->isControlAccount()) {
+            return 'control.index';
+        }
+
+        if ($this->hasDashboard()) {
+            return 'dashboard';
+        }
+
+        return $this->isReceiving() ? 'error-reports.index' : 'work-logs.index';
     }
 }

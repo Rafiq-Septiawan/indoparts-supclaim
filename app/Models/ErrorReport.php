@@ -11,10 +11,12 @@ class ErrorReport extends Model
     protected $fillable = [
         'user_id',
         'division_id',
-        'group_id',
         'supplier_id',
+        'custom_supplier_name',
+        'custom_supplier_type',
         'report_date',
         'container_number',
+        'item_name',
         'quantity',
         'unit',
         'notes',
@@ -34,21 +36,25 @@ class ErrorReport extends Model
         return $this->belongsTo(User::class);
     }
 
-    // Divisi asal pelapor saat laporan dibuat
+    // Divisi pelapor saat laporan dibuat
     public function division(): BelongsTo
     {
         return $this->belongsTo(Division::class);
     }
 
-    // Kelompok tempat melapor
-    public function group(): BelongsTo
-    {
-        return $this->belongsTo(Group::class);
-    }
-
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);
+    }
+
+    public function supplierDisplayName(): string
+    {
+        return $this->supplier?->name ?? $this->custom_supplier_name ?? '-';
+    }
+
+    public function supplierDisplayType(): string
+    {
+        return (string) ($this->supplier?->type ?? $this->custom_supplier_type ?? '');
     }
 
     public function photos(): HasMany

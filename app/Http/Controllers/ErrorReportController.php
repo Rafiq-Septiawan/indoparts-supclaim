@@ -3,14 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Models\ErrorReport;
+use App\Models\Placement;
+use App\Models\ReportPhoto;
 use App\Models\Supplier;
 use App\Models\User;
-use App\Models\Group;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use App\Exports\RekapWorkbook;
+use Maatwebsite\Excel\Facades\Excel;
 
 class ErrorReportController extends Controller
 {
@@ -23,13 +26,12 @@ class ErrorReportController extends Controller
         }
 
         $placement = $user->activePlacement()
-            ->with(['division', 'group'])
+            ->with(['division'])
             ->first();
 
         if (
             !$placement ||
-            !$placement->division_id ||
-            !$placement->group_id
+            !$placement->division_id
         ) {
             abort(
                 403,
@@ -48,30 +50,33 @@ class ErrorReportController extends Controller
             abort(403, 'Akses tidak diizinkan.');
         }
 
-        $query = ErrorReport::with(['user', 'division', 'group', 'supplier'])
+        $query = ErrorReport::with(['user', 'division', 'supplier', 'photos'])
             ->withCount('photos')
             ->orderByDesc('report_date')
             ->orderByDesc('id');
 
-            $editAll = false;       
-            $editGroupId = null; 
+        $editAll = false;
+        $editDivisionId = null;
+        $canExport = false;
 
         if ($user->role === 'admin') {
             $title = 'Semua Laporan';
             $editAll = true;
+            $canExport = true;
             $showReporter = true;
         } else {
             $placement = $user->activePlacement()->first();
 
-            if ($placement && $placement->position === 'kapok') {
+            if ($placement && in_array($placement->position, Placement::LEAD_POSITIONS, true)) {
                 $query->where(function ($q) use ($placement, $user) {
-                    $q->where('group_id', $placement->group_id)
+                    $q->where('division_id', $placement->division_id)
                     ->orWhere('user_id', $user->id);
                 });
 
-                $title = 'Laporan Kelompok';
+                $title = 'Laporan Divisi';
                 $showReporter = true;
-                $editGroupId = (int) $placement->group_id;
+                $editDivisionId = (int) $placement->division_id;
+                $canExport = true;
             } else {
                 $query->where('user_id', $user->id);
 
@@ -80,6 +85,21 @@ class ErrorReportController extends Controller
             }
         }
 
+        $rentang = [
+            'minggu' => [
+                now()->startOfWeek()->toDateString(),
+                now()->endOfWeek()->toDateString(),
+            ],
+            'bulan' => [
+                now()->startOfMonth()->toDateString(),
+                now()->endOfMonth()->toDateString(),
+            ],
+            'tahun' => [
+                now()->startOfYear()->toDateString(),
+                now()->endOfYear()->toDateString(),
+            ],
+        ];
+
         $reports = $query->paginate(15);
 
         return view('error-reports.index', compact(
@@ -87,8 +107,46 @@ class ErrorReportController extends Controller
             'title',
             'showReporter',
             'editAll',
-            'editGroupId'
+            'editDivisionId',
+            'canExport',
+            'rentang'
         ));
+    }
+
+    public function export(Request $request)
+    {
+        $user = Auth::user();
+
+        if (!$user instanceof User) {
+            abort(403, 'Akses tidak diizinkan.');
+        }
+
+        // Admin: semua laporan. Ketua Divisi/Kapok: hanya divisinya. Lainnya: ditolak.
+        $divisionId = null;
+
+        if ($user->role !== 'admin') {
+            $placement = $user->activePlacement()->first();
+
+            if (!$placement || ! in_array($placement->position, Placement::LEAD_POSITIONS, true)) {
+                abort(403, 'Anda tidak berhak mengunduh rekap.');
+            }
+
+            $divisionId = (int) $placement->division_id;
+        }
+
+        $validated = $request->validate([
+            'dari' => ['required', 'date'],
+            'sampai' => ['required', 'date', 'after_or_equal:dari'],
+        ]);
+
+        $namaFile = 'rekap-laporan-'
+            . $validated['dari'] . '-sd-' . $validated['sampai']
+            . '.xlsx';
+
+        return Excel::download(
+            new RekapWorkbook($validated['dari'], $validated['sampai'], $divisionId),
+            $namaFile
+        );
     }
 
     public function create()
@@ -99,15 +157,9 @@ class ErrorReportController extends Controller
             ->orderBy('name')
             ->get();
 
-        $groups = Group::with('division')
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get();
-
         return view('error-reports.create', compact(
             'placement',
-            'suppliers',
-            'groups'
+            'suppliers'
         ));
     }
 
@@ -115,16 +167,32 @@ class ErrorReportController extends Controller
     {
         $placement = $this->getActivePlacement();
 
+        $customName = trim((string) $request->input('custom_supplier_name'));
+        $request->merge([
+            'supplier_id' => $request->filled('supplier_id') ? $request->input('supplier_id') : null,
+            'custom_supplier_name' => $customName !== '' ? $customName : null,
+            'supplier_type' => $request->filled('supplier_type') ? $request->input('supplier_type') : null,
+        ]);
+
         $validated = $request->validate([
-            'group_id' => [
-            'required',
-                Rule::exists('groups', 'id')
-                    ->where('is_active', true),
-            ],
             'supplier_id' => [
-                'required',
+                'nullable',
+                'required_without:custom_supplier_name',
                 Rule::exists('suppliers', 'id')
                     ->where('is_active', true),
+            ],
+
+            'custom_supplier_name' => [
+                'nullable',
+                'required_without:supplier_id',
+                'string',
+                'max:150',
+            ],
+
+            'supplier_type' => [
+                'nullable',
+                'required_with:custom_supplier_name',
+                Rule::in(['impor', 'lokal']),
             ],
 
             'report_date' => [
@@ -134,6 +202,12 @@ class ErrorReportController extends Controller
 
             'container_number' => [
                 'nullable',
+                'string',
+                'max:255',
+            ],
+
+            'item_name' => [
+                'required',
                 'string',
                 'max:255',
             ],
@@ -165,14 +239,15 @@ class ErrorReportController extends Controller
                 'mimes:jpg,jpeg,png,webp',
                 'max:2048',
             ],
+        ], [
+            'supplier_id.required_without' => 'Pilih supplier atau ketik nama supplier secara manual.',
+            'custom_supplier_name.required_without' => 'Pilih supplier atau ketik nama supplier secara manual.',
+            'supplier_type.required_with' => 'Jenis supplier wajib dipilih untuk supplier manual.',
         ]);
 
-        $group = Group::with('division')->findOrFail($validated['group_id']);
+        $containerNumber = $validated['container_number'] ?? null;
+        $useCustomSupplier = ! empty($validated['custom_supplier_name']);
 
-        $containerNumber = $group->division->has_container_number
-            ? ($validated['container_number'] ?? null)
-            : null;
-            
         $savedPaths = [];
 
         try {
@@ -181,15 +256,18 @@ class ErrorReportController extends Controller
                 $request,
                 $placement,
                 $containerNumber,
+                $useCustomSupplier,
                 &$savedPaths
             ) {
                 $report = ErrorReport::create([
                     'user_id' => Auth::id(),
                     'division_id' => $placement->division_id,
-                    'group_id' => $validated['group_id'],
-                    'supplier_id' => $validated['supplier_id'],
+                    'supplier_id' => $useCustomSupplier ? null : $validated['supplier_id'],
+                    'custom_supplier_name' => $useCustomSupplier ? $validated['custom_supplier_name'] : null,
+                    'custom_supplier_type' => $useCustomSupplier ? $validated['supplier_type'] : null,
                     'report_date' => $validated['report_date'],
                     'container_number' => $containerNumber,
+                    'item_name' => $validated['item_name'],
                     'quantity' => $validated['quantity'],
                     'unit' => $validated['unit'],
                     'notes' => $validated['notes'] ?? null,
@@ -240,8 +318,8 @@ class ErrorReportController extends Controller
 
         if (
             $placement
-            && $placement->position === 'kapok'
-            && (int) $placement->group_id === (int) $report->group_id
+            && in_array($placement->position, Placement::LEAD_POSITIONS, true)
+            && (int) $placement->division_id === (int) $report->division_id
         ) {
             return;
         }
@@ -253,7 +331,7 @@ class ErrorReportController extends Controller
     {
         $this->authorizeEdit($report);
 
-        $report->load(['user', 'division', 'group.division', 'supplier']);
+        $report->load(['user', 'division', 'supplier']);
 
         $suppliers = Supplier::where(function ($q) use ($report) {
                 $q->where('is_active', true)
@@ -269,11 +347,19 @@ class ErrorReportController extends Controller
     {
         $this->authorizeEdit($report);
 
-        $report->load('group.division');
+        $report->load('division');
+
+        $customName = trim((string) $request->input('custom_supplier_name'));
+        $request->merge([
+            'supplier_id' => $request->filled('supplier_id') ? $request->input('supplier_id') : null,
+            'custom_supplier_name' => $customName !== '' ? $customName : null,
+            'supplier_type' => $request->filled('supplier_type') ? $request->input('supplier_type') : null,
+        ]);
 
         $validated = $request->validate([
             'supplier_id' => [
-                'required',
+                'nullable',
+                'required_without:custom_supplier_name',
                 Rule::exists('suppliers', 'id')->where(function ($q) use ($report) {
                     $q->where(function ($qq) use ($report) {
                         $qq->where('is_active', true)
@@ -281,21 +367,30 @@ class ErrorReportController extends Controller
                     });
                 }),
             ],
+            'custom_supplier_name' => ['nullable', 'required_without:supplier_id', 'string', 'max:150'],
+            'supplier_type' => ['nullable', 'required_with:custom_supplier_name', Rule::in(['impor', 'lokal'])],
             'report_date' => ['required', 'date'],
             'container_number' => ['nullable', 'string', 'max:255'],
+            'item_name' => ['required', 'string', 'max:255'],
             'quantity' => ['required', 'integer', 'min:1'],
             'unit' => ['required', Rule::in(['koli', 'pcs'])],
             'notes' => ['nullable', 'string'],
+        ], [
+            'supplier_id.required_without' => 'Pilih supplier atau ketik nama supplier secara manual.',
+            'custom_supplier_name.required_without' => 'Pilih supplier atau ketik nama supplier secara manual.',
+            'supplier_type.required_with' => 'Jenis supplier wajib dipilih untuk supplier manual.',
         ]);
 
-        $containerNumber = $report->group->division->has_container_number
-            ? ($validated['container_number'] ?? null)
-            : null;
+        $containerNumber = $validated['container_number'] ?? null;
+        $useCustomSupplier = ! empty($validated['custom_supplier_name']);
 
         $report->update([
-            'supplier_id' => $validated['supplier_id'],
+            'supplier_id' => $useCustomSupplier ? null : $validated['supplier_id'],
+            'custom_supplier_name' => $useCustomSupplier ? $validated['custom_supplier_name'] : null,
+            'custom_supplier_type' => $useCustomSupplier ? $validated['supplier_type'] : null,
             'report_date' => $validated['report_date'],
             'container_number' => $containerNumber,
+            'item_name' => $validated['item_name'],
             'quantity' => $validated['quantity'],
             'unit' => $validated['unit'],
             'notes' => $validated['notes'] ?? null,
@@ -304,5 +399,98 @@ class ErrorReportController extends Controller
         return redirect()
             ->route('error-reports.index')
             ->with('success', 'Laporan berhasil diperbarui.');
+    }
+
+    public function showPhoto(Request $request, ReportPhoto $photo)
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            abort(403, 'Akses tidak diizinkan.');
+        }
+
+        $photo->loadMissing('errorReport');
+        $report = $photo->errorReport;
+
+        if (! $report) {
+            abort(404, 'Laporan tidak ditemukan.');
+        }
+
+        if (! $this->canViewReport($user, $report)) {
+            abort(403, 'Anda tidak berhak mengakses lampiran ini.');
+        }
+
+        if (! $photo->fileExists()) {
+            abort(404, 'File foto tidak ditemukan.');
+        }
+
+        $disk = Storage::disk('public');
+
+        if ($request->boolean('thumb') && function_exists('imagecreatefromstring')) {
+            $thumbnail = $this->makeThumbnail($disk->get($photo->path), 240);
+
+            if ($thumbnail !== null) {
+                return response($thumbnail, 200, [
+                    'Content-Type' => 'image/jpeg',
+                    'Cache-Control' => 'private, max-age=86400',
+                ]);
+            }
+        }
+
+        return $disk->response($photo->path, null, [
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
+    }
+
+    private function canViewReport(User $user, ErrorReport $report): bool
+    {
+        if ($user->role === 'admin') {
+            return true;
+        }
+
+        if ((int) $report->user_id === (int) $user->id) {
+            return true;
+        }
+
+        $placement = $user->activePlacement()->first();
+
+        return $placement
+            && in_array($placement->position, Placement::LEAD_POSITIONS, true)
+            && (int) $placement->division_id === (int) $report->division_id;
+    }
+
+    private function makeThumbnail(string $bytes, int $maxDim): ?string
+    {
+        $src = @imagecreatefromstring($bytes);
+
+        if (! $src) {
+            return null;
+        }
+
+        $width = imagesx($src);
+        $height = imagesy($src);
+
+        if ($width <= 0 || $height <= 0) {
+            imagedestroy($src);
+            return null;
+        }
+
+        $scale = min($maxDim / $width, $maxDim / $height, 1);
+        $newWidth = max(1, (int) round($width * $scale));
+        $newHeight = max(1, (int) round($height * $scale));
+
+        $dst = imagecreatetruecolor($newWidth, $newHeight);
+        $white = imagecolorallocate($dst, 255, 255, 255);
+        imagefill($dst, 0, 0, $white);
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+
+        ob_start();
+        imagejpeg($dst, null, 78);
+        $output = ob_get_clean();
+
+        imagedestroy($src);
+        imagedestroy($dst);
+
+        return $output !== false ? $output : null;
     }
 }

@@ -7,45 +7,60 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Auth;
+use App\Models\Placement;
+use App\Services\PlacementService;
+use Illuminate\Support\Facades\DB;
 
 class UserController extends Controller
 {
     public function index()
     {
-        $users = User::with(['activePlacement.division', 'activePlacement.group'])
-            ->orderBy('name')
+        $users = User::with(['activePlacement.division'])
+            ->orderByRaw("role = 'admin' DESC")
+            ->orderByRaw('LENGTH(employee_id)')
+            ->orderBy('employee_id')
             ->paginate(15);
 
         return view('admin.users.index', compact('users'));
     }
 
-    public function create()
+       public function create(PlacementService $placements)
     {
-        return view('admin.users.create');
+        $divisions = $placements->availableDivisions();
+
+        return view('admin.users.create', compact('divisions'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, PlacementService $placements)
     {
         $data = $request->validate([
             'employee_id' => ['required', 'string', 'max:50', 'unique:users,employee_id'],
             'name'        => ['required', 'string', 'max:255'],
-            'email'       => ['nullable', 'email', 'max:255', 'unique:users,email'],
-            'role'        => ['required', 'in:admin,user'],
+            'password'    => ['required', 'string', 'min:3', 'max:100'],
+            'division_id' => ['required', 'exists:divisions,id'],
+            'position'    => ['required', Rule::in(array_keys(Placement::POSITIONS))],
         ]);
 
-        User::create([
-            'employee_id'          => $data['employee_id'],
-            'name'                 => $data['name'],
-            'email'                => $data['email'] ?? null,
-            'role'                 => $data['role'],
-            'password'             => '123',
-            'is_active'            => true,
-            'must_change_password' => true,
-        ]);
+        DB::transaction(function () use ($data, $placements) {
+            $user = User::create([
+                'employee_id' => $data['employee_id'],
+                'name'        => $data['name'],
+                'role'        => 'user',
+                'password'    => $data['password'],
+                'is_active'   => true,
+            ]);
+
+            $placements->assign(
+                $user,
+                (int) $data['division_id'],
+                $data['position'],
+                today()
+            );
+        });
 
         return redirect()
             ->route('admin.users.index')
-            ->with('success', 'User berhasil ditambahkan. Password awal: 123');
+            ->with('success', 'User berhasil ditambahkan.');
     }
 
     public function edit(User $user)
@@ -59,21 +74,25 @@ class UserController extends Controller
             'employee_id' => ['required', 'string', 'max:50',
                 Rule::unique('users', 'employee_id')->ignore($user->id)],
             'name'        => ['required', 'string', 'max:255'],
-            'email'       => ['nullable', 'email', 'max:255',
-                Rule::unique('users', 'email')->ignore($user->id)],
-            'role'        => ['required', 'in:admin,user'],
+            'password'    => ['nullable', 'string', 'min:3', 'max:100'],
         ]);
 
-        // Admin tidak boleh mengubah role akunnya sendiri
-        if ($user->id === Auth::id()) {
-            $data['role'] = $user->role;
+        // Password kosong = tidak diganti
+        $passwordDiganti = $request->filled('password');
+        if (! $passwordDiganti) {
+            unset($data['password']);
         }
 
         $user->update($data);
 
+        $pesan = 'Data user berhasil diperbarui.';
+        if ($passwordDiganti) {
+            $pesan .= ' Password baru sudah berlaku, sampaikan kepada karyawan yang bersangkutan.';
+        }
+
         return redirect()
             ->route('admin.users.index')
-            ->with('success', 'Data user berhasil diperbarui.');
+            ->with('success', $pesan);
     }
 
     public function toggle(User $user)
@@ -91,22 +110,4 @@ class UserController extends Controller
             ->route('admin.users.index')
             ->with('success', "User {$user->employee_id} berhasil {$status}.");
     }
-
-    public function resetPassword(User $user)
-    {
-        // Pengaman: akun sendiri diganti lewat halaman Profile
-        if ($user->id === Auth::id()) {
-            return back()->with('error', 'Password akunmu sendiri diganti lewat halaman Profile.');
-        }
-
-        $user->update([
-            'password'             => '123',
-            'must_change_password' => true,
-        ]);
-
-        return redirect()
-            ->route('admin.users.index')
-            ->with('success', "Password {$user->employee_id} direset ke 123. User wajib menggantinya saat login berikutnya.");
-    }
-
 }

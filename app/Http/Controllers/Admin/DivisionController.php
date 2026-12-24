@@ -28,9 +28,8 @@ class DivisionController extends Controller
         ]);
 
         Division::create([
-            'name'                 => $data['name'],
-            'has_container_number' => $request->boolean('has_container_number'),
-            'is_active'            => true,
+            'name'      => $data['name'],
+            'is_active' => true,
         ]);
 
         return redirect()
@@ -51,8 +50,7 @@ class DivisionController extends Controller
         ]);
 
         $division->update([
-            'name'                 => $data['name'],
-            'has_container_number' => $request->boolean('has_container_number'),
+            'name' => $data['name'],
         ]);
 
         return redirect()
